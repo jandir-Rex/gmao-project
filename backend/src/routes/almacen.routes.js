@@ -11,7 +11,8 @@ const {
   editarAlmacen,
   registrarEntrada,
   registrarSalida,
-  importarExcel
+  importarExcel,
+  reportarFalta
 } = require('../controllers/almacen.controller');
 
 // Guardamos el Excel en memoria (no en disco) porque el controller lo lee
@@ -34,5 +35,6 @@ router.post('/', crearAlmacen);
 router.put('/:id', editarAlmacen);
 router.post('/:id/entrada', registrarEntrada);
 router.post('/:id/salida', registrarSalida);
+router.post('/:id/reportar-falta', reportarFalta);
 
 module.exports = router;

@@ -458,6 +458,41 @@ async function importarExcel(req, res) {
   }
 }
 
+// ============================================================
+// POST /api/almacen/:id/reportar-falta
+// El tecnico reporta que no encontro stock fisico de un repuesto.
+// Queda registrado en el kardex (cantidad 0) para que el
+// Almacenero lo revise via GET /almacen/:id/movimientos
+// ============================================================
+async function reportarFalta(req, res) {
+  try {
+    const { id } = req.params;
+    const { id_usuario } = req.body;
+
+    if (!id_usuario) {
+      return res.status(400).json({ error: 'id_usuario es obligatorio' });
+    }
+
+    const [repuestoRows] = await pool.query(
+      'SELECT id_repuesto FROM almacen WHERE id_repuesto = ?', [id]
+    );
+    if (repuestoRows.length === 0) {
+      return res.status(404).json({ error: 'Repuesto no encontrado' });
+    }
+
+    await pool.query(
+      `INSERT INTO movimientos_almacen (id_repuesto, tipo_movimiento, cantidad, id_usuario, motivo)
+       VALUES (?, 'Salida', 0, ?, 'Reporte: sin stock fisico (reportado por tecnico)')`,
+      [id, id_usuario]
+    );
+
+    res.json({ mensaje: 'Falta de stock reportada correctamente' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al reportar la falta de stock', detalle: error.message });
+  }
+}
+
 module.exports = {
   listarAlmacen,
   bajoStock,
@@ -467,5 +502,6 @@ module.exports = {
   editarAlmacen,
   registrarEntrada,
   registrarSalida,
-  importarExcel
+  importarExcel,
+  reportarFalta
 };
