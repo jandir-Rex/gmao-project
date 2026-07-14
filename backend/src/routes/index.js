@@ -1,4 +1,3 @@
-﻿cat > src/routes/index.js << 'EOF'
 const express = require('express');
 const router = express.Router();
 
@@ -11,4 +10,3 @@ router.use('/ot', require('./ot.routes'));
 router.use('/tecnico', require('./tecnico.routes'));
 
 module.exports = router;
-EOF
