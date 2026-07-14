@@ -7,4 +7,7 @@ router.get('/health', (req, res) => {
 
 router.use('/maquinas', require('./maquinas.routes'));
 
+const almacenRoutes = require('./almacen.routes');
+router.use('/almacen', almacenRoutes); 
+
 module.exports = router;
