@@ -1,7 +1,8 @@
-﻿const express = require('express');
+const express = require('express');
 const router = express.Router();
-const { listarMaquinas } = require('../controllers/maquinas.controller');
+const { listarMaquinas, fichaTecnica } = require('../controllers/maquinas.controller');
 
 router.get('/', listarMaquinas);
+router.get('/:id/ficha-tecnica', fichaTecnica);
 
 module.exports = router;
