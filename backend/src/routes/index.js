@@ -1,15 +1,20 @@
 const express = require('express');
 const router = express.Router();
+const verificarToken = require('../middlewares/auth.middleware');
+const permitirRoles = require('../middlewares/roles.middleware');
 
 router.get('/health', (req, res) => {
   res.json({ status: 'ok', message: 'GMAO API corriendo' });
 });
 
-router.use('/maquinas', require('./maquinas.routes'));
-router.use('/ot', require('./ot.routes'));
-router.use('/tecnico', require('./tecnico.routes'));
+router.use('/auth', require('./auth.routes'));
 
-const almacenRoutes = require('./almacen.routes');
-router.use('/almacen', almacenRoutes); 
+// A partir de aqui, todo requiere estar logueado
+router.use(verificarToken);
+
+router.use('/maquinas', require('./maquinas.routes'));
+router.use('/almacen', require('./almacen.routes'));
+router.use('/tecnico', permitirRoles('Tecnico', 'Administrador'), require('./tecnico.routes'));
+router.use('/ot', require('./ot.routes'));
 
 module.exports = router;
