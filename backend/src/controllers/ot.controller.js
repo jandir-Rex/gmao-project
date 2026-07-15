@@ -26,6 +26,21 @@ async function agendaTecnico(req, res) {
   }
 }
 
+// NUEVO: consultar una OT puntual (para que el frontend sepa su estado real)
+async function obtenerOt(req, res) {
+  const { id } = req.params;
+  try {
+    const [rows] = await pool.query('SELECT * FROM ot WHERE nro_ot = ?', [id]);
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'OT no encontrada' });
+    }
+    res.json(rows[0]);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al obtener la OT', detalle: error.message });
+  }
+}
+
 async function crearOt(req, res) {
   const {
     id_maquina, id_tecnico, id_admin, tipo_ot, tipo_falla,
@@ -59,10 +74,15 @@ async function iniciarOt(req, res) {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
-    const [otRows] = await connection.query('SELECT id_maquina FROM ot WHERE nro_ot = ?', [id]);
+    // FOR UPDATE bloquea la fila para evitar que 2 requests simultaneos la inicien 2 veces
+    const [otRows] = await connection.query('SELECT id_maquina, estado FROM ot WHERE nro_ot = ? FOR UPDATE', [id]);
     if (otRows.length === 0) {
       await connection.rollback();
       return res.status(404).json({ error: 'OT no encontrada' });
+    }
+    if (otRows[0].estado !== 'Pendiente') {
+      await connection.rollback();
+      return res.status(409).json({ error: `No se puede iniciar: la OT esta en estado '${otRows[0].estado}'` });
     }
     await connection.query(`UPDATE ot SET estado = 'En Proceso', fecha_inicio = NOW() WHERE nro_ot = ?`, [id]);
     await connection.query(`UPDATE maquinas SET estado = 'En Reparacion' WHERE id_maquina = ?`, [otRows[0].id_maquina]);
@@ -84,6 +104,15 @@ async function registrarRepuestos(req, res) {
     return res.status(400).json({ error: 'Debes enviar un array de repuestos' });
   }
   try {
+    // Validar que la OT no este ya cerrada antes de aceptar repuestos
+    const [otRows] = await pool.query('SELECT estado FROM ot WHERE nro_ot = ?', [id]);
+    if (otRows.length === 0) {
+      return res.status(404).json({ error: 'OT no encontrada' });
+    }
+    if (otRows[0].estado === 'Completada' || otRows[0].estado === 'Cancelada') {
+      return res.status(409).json({ error: `No se pueden registrar repuestos: la OT esta '${otRows[0].estado}'` });
+    }
+
     for (const r of repuestos) {
       await pool.query(
         `INSERT INTO ot_repuestos (nro_ot, id_repuesto, cantidad_usada)
@@ -108,11 +137,17 @@ async function completarOt(req, res) {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
-    const [otRows] = await connection.query('SELECT id_maquina FROM ot WHERE nro_ot = ?', [id]);
+    // FOR UPDATE bloquea la fila: evita doble-completado y doble descuento de stock
+    const [otRows] = await connection.query('SELECT id_maquina, estado FROM ot WHERE nro_ot = ? FOR UPDATE', [id]);
     if (otRows.length === 0) {
       await connection.rollback();
       return res.status(404).json({ error: 'OT no encontrada' });
     }
+    if (otRows[0].estado !== 'En Proceso') {
+      await connection.rollback();
+      return res.status(409).json({ error: `No se puede completar: la OT esta en estado '${otRows[0].estado}'` });
+    }
+
     const id_maquina = otRows[0].id_maquina;
     const [repuestos] = await connection.query('SELECT id_repuesto, cantidad_usada FROM ot_repuestos WHERE nro_ot = ?', [id]);
     for (const r of repuestos) {
@@ -139,4 +174,4 @@ async function completarOt(req, res) {
   }
 }
 
-module.exports = { agendaTecnico, crearOt, iniciarOt, registrarRepuestos, completarOt };
+module.exports = { agendaTecnico, obtenerOt, crearOt, iniciarOt, registrarRepuestos, completarOt };

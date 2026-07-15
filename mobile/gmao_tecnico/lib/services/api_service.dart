@@ -84,6 +84,11 @@ class ApiService {
     await post('/ot/$nroOt/iniciar', {});
   }
 
+  static Future<Map<String, dynamic>> obtenerOt(int nroOt) async {
+    final data = await get('/ot/$nroOt');
+    return data as Map<String, dynamic>;
+  }
+
   static Future<List<dynamic>> buscarRepuestos(String texto) async {
     final data = await get('/almacen?buscar=${Uri.encodeQueryComponent(texto)}');
     return data as List<dynamic>;

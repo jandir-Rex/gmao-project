@@ -18,39 +18,52 @@ class FichaTecnicaScreen extends StatefulWidget {
 
 class _FichaTecnicaScreenState extends State<FichaTecnicaScreen> {
   Map<String, dynamic>? _ficha;
+  Map<String, dynamic>? _ot;
   bool _cargando = true;
   bool _accionando = false;
   String? _error;
 
+  static const _colorPrimario = Color(0xFF1E3A5F);
+  static const _colorFondo = Color(0xFFF4F6F9);
+
   @override
   void initState() {
     super.initState();
-    _cargarFicha();
+    _cargarTodo();
   }
 
-  Future<void> _cargarFicha() async {
-    setState(() {
-      _cargando = true;
-    });
+  Future<void> _cargarTodo() async {
+    setState(() => _cargando = true);
     try {
-      final ficha = await ApiService.fichaTecnica(widget.idMaquina);
+      final resultados = await Future.wait([
+        ApiService.fichaTecnica(widget.idMaquina),
+        ApiService.obtenerOt(widget.nroOt),
+      ]);
       setState(() {
-        _ficha = ficha;
+        _ficha = resultados[0];
+        _ot = resultados[1];
+        _error = null;
       });
     } catch (e) {
       setState(() {
         _error = e.toString().replaceAll('Exception: ', '');
       });
     } finally {
-      setState(() {
-        _cargando = false;
-      });
+      setState(() => _cargando = false);
     }
   }
 
-  void _mostrarMensaje(String texto) {
+  void _mostrarMensaje(String texto, {bool esError = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(texto),
+        backgroundColor: esError ? Colors.red.shade700 : Colors.grey.shade900,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        margin: const EdgeInsets.all(12),
+      ),
+    );
   }
 
   Future<void> _iniciar() async {
@@ -58,9 +71,9 @@ class _FichaTecnicaScreenState extends State<FichaTecnicaScreen> {
     try {
       await ApiService.iniciarOt(widget.nroOt);
       _mostrarMensaje('OT iniciada');
-      await _cargarFicha();
+      await _cargarTodo();
     } catch (e) {
-      _mostrarMensaje('Error: ${e.toString().replaceAll('Exception: ', '')}');
+      _mostrarMensaje(e.toString().replaceAll('Exception: ', ''), esError: true);
     } finally {
       if (mounted) setState(() => _accionando = false);
     }
@@ -79,11 +92,28 @@ class _FichaTecnicaScreenState extends State<FichaTecnicaScreen> {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Completar OT'),
-        content: const Text('Esto descontara el stock de los repuestos usados y marcara la maquina como Operativa. Continuar?'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        icon: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: Colors.green.shade50, shape: BoxShape.circle),
+          child: Icon(Icons.check_circle_outline, color: Colors.green.shade700, size: 32),
+        ),
+        title: const Text('¿Completar esta OT?', textAlign: TextAlign.center),
+        content: const Text(
+          'Se descontará el stock de los repuestos usados y la máquina quedará marcada como Operativa.',
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.center,
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Completar')),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.green.shade700),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Sí, completar'),
+          ),
         ],
       ),
     );
@@ -97,21 +127,111 @@ class _FichaTecnicaScreenState extends State<FichaTecnicaScreen> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {
-      _mostrarMensaje('Error: ${e.toString().replaceAll('Exception: ', '')}');
+      _mostrarMensaje(e.toString().replaceAll('Exception: ', ''), esError: true);
     } finally {
       if (mounted) setState(() => _accionando = false);
+    }
+  }
+
+  // --- Helpers visuales de estado ---
+
+  Color _colorEstadoMaquina(String? estado) {
+    switch (estado) {
+      case 'Operativo':
+        return const Color(0xFF2E7D32);
+      case 'Malogrado':
+        return const Color(0xFFC62828);
+      case 'En Reparacion':
+        return const Color(0xFFEF6C00);
+      case 'Fuera de Servicio':
+        return const Color(0xFF616161);
+      default:
+        return Colors.grey;
+    }
+  }
+
+  IconData _iconoEstadoMaquina(String? estado) {
+    switch (estado) {
+      case 'Operativo':
+        return Icons.check_circle;
+      case 'Malogrado':
+        return Icons.error;
+      case 'En Reparacion':
+        return Icons.build_circle;
+      case 'Fuera de Servicio':
+        return Icons.block;
+      default:
+        return Icons.help;
+    }
+  }
+
+  Color _colorEstadoOt(String? estado) {
+    switch (estado) {
+      case 'Pendiente':
+        return const Color(0xFF1565C0);
+      case 'En Proceso':
+        return const Color(0xFFEF6C00);
+      case 'Completada':
+        return const Color(0xFF2E7D32);
+      case 'Cancelada':
+        return const Color(0xFF616161);
+      default:
+        return Colors.grey;
+    }
+  }
+
+  Color _colorCriticidad(String? c) {
+    switch (c) {
+      case 'Critico':
+        return const Color(0xFFC62828);
+      case 'Importante':
+        return const Color(0xFFEF6C00);
+      case 'Regular':
+        return const Color(0xFFF9A825);
+      case 'Opcional':
+        return const Color(0xFF616161);
+      default:
+        return Colors.grey;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ficha tecnica')),
+      backgroundColor: _colorFondo,
+      appBar: AppBar(
+        title: const Text('Ficha técnica'),
+        backgroundColor: _colorPrimario,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
       body: _cargando
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(child: Text('Error: $_error'))
-              : _buildContenido(),
+              ? _buildError()
+              : RefreshIndicator(onRefresh: _cargarTodo, child: _buildContenido()),
+    );
+  }
+
+  Widget _buildError() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.wifi_off_rounded, size: 48, color: Colors.grey.shade400),
+            const SizedBox(height: 12),
+            Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Colors.grey.shade700)),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: _cargarTodo,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reintentar'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -119,93 +239,392 @@ class _FichaTecnicaScreenState extends State<FichaTecnicaScreen> {
     final maquina = _ficha!['maquina'];
     final tareas = _ficha!['tareas_catalogo'] as List<dynamic>;
     final ultimasOt = _ficha!['ultimas_ot'] as List<dynamic>;
-    final estado = maquina['estado'];
+    final estadoMaquina = maquina['estado'] as String?;
+    final estadoOt = _ot?['estado'] as String?;
+    final criticidad = maquina['criticidad'] as String?;
 
-    return Column(
+    final otCerrada = estadoOt == 'Completada' || estadoOt == 'Cancelada';
+    final puedeIniciar = !_accionando && !otCerrada && estadoOt == 'Pendiente';
+    final puedeRepuesto = !_accionando && !otCerrada;
+    final puedeCompletar = !_accionando && !otCerrada && estadoOt == 'En Proceso';
+
+    return Stack(
       children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(maquina['nombre'] ?? '', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Text('${maquina['marca'] ?? ''} - ${maquina['modelo'] ?? ''}'),
-              Text('Serie: ${maquina['nro_serie'] ?? 'N/A'}'),
-              const SizedBox(height: 8),
-              Chip(label: Text(estado ?? ''), backgroundColor: Colors.blueGrey.shade100),
-              if (maquina['criticidad'] != null) ...[
-                const SizedBox(height: 4),
-                Chip(
-                  label: Text('Criticidad: ${maquina['criticidad']}'),
-                  backgroundColor: Colors.orange.shade100,
-                ),
-              ],
-              const Divider(height: 32),
-
-              const Text('Tareas de mantenimiento', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              if (tareas.isEmpty)
-                const Text('Sin tareas catalogadas')
-              else
-                ...tareas.map((t) => ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.build),
-                      title: Text(t['nombre']),
-                      subtitle: Text('${t['tipo_trabajo']} - cada ${t['frecuencia_dias']} dias'),
-                    )),
-
-              const Divider(height: 32),
-
-              const Text('Ultimas OTs completadas', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              if (ultimasOt.isEmpty)
-                const Text('Sin historial todavia')
-              else
-                ...ultimasOt.map((o) => ListTile(
-                      dense: true,
-                      leading: const Icon(Icons.check_circle, color: Colors.green),
-                      title: Text(o['descripcion_tarea']),
-                      subtitle: Text(o['fecha_termino'] ?? ''),
-                    )),
-              const SizedBox(height: 80),
-            ],
-          ),
+        ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 140),
+          children: [
+            _buildHeaderMaquina(maquina, estadoMaquina, criticidad),
+            const SizedBox(height: 12),
+            _buildEstadoOtBanner(estadoOt, otCerrada),
+            const SizedBox(height: 20),
+            _buildSeccion(
+              titulo: 'Tareas de mantenimiento',
+              icono: Icons.checklist_rtl,
+              child: tareas.isEmpty
+                  ? _buildVacio('Sin tareas catalogadas')
+                  : Column(
+                      children: tareas.map((t) => _buildFilaTarea(t)).toList(),
+                    ),
+            ),
+            const SizedBox(height: 16),
+            _buildSeccion(
+              titulo: 'Últimas OTs completadas',
+              icono: Icons.history,
+              child: ultimasOt.isEmpty
+                  ? _buildVacio('Sin historial todavía')
+                  : Column(
+                      children: ultimasOt.map((o) => _buildFilaHistorial(o)).toList(),
+                    ),
+            ),
+          ],
         ),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 8, offset: const Offset(0, -2))],
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _accionando || estado == 'En Reparacion' ? null : _iniciar,
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text('Iniciar'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _accionando ? null : _solicitarRepuesto,
-                  icon: const Icon(Icons.inventory_2_outlined),
-                  label: const Text('Repuesto'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: _accionando ? null : _completar,
-                  icon: const Icon(Icons.check),
-                  label: const Text('Completar'),
-                ),
-              ),
-            ],
-          ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: _buildBarraAcciones(puedeIniciar, puedeRepuesto, puedeCompletar),
         ),
       ],
+    );
+  }
+
+  Widget _buildHeaderMaquina(Map maquina, String? estadoMaquina, String? criticidad) {
+    final colorEstado = _colorEstadoMaquina(estadoMaquina);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: _colorPrimario,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(color: _colorPrimario.withOpacity(0.25), blurRadius: 16, offset: const Offset(0, 6)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.precision_manufacturing, color: Colors.white, size: 26),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      maquina['nombre'] ?? '',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${maquina['marca'] ?? ''} · ${maquina['modelo'] ?? ''}',
+                      style: TextStyle(color: Colors.white.withOpacity(0.75), fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(height: 1, color: Colors.white.withOpacity(0.15)),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Icon(Icons.tag, size: 16, color: Colors.white.withOpacity(0.6)),
+              const SizedBox(width: 6),
+              Text(
+                'Serie: ${maquina['nro_serie'] ?? 'N/A'}',
+                style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 13),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _buildBadge(
+                texto: estadoMaquina ?? 'Sin estado',
+                icono: _iconoEstadoMaquina(estadoMaquina),
+                color: colorEstado,
+              ),
+              if (criticidad != null)
+                _buildBadge(
+                  texto: criticidad,
+                  icono: Icons.priority_high,
+                  color: _colorCriticidad(criticidad),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBadge({required String texto, required IconData icono, required Color color}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icono, size: 14, color: color),
+          const SizedBox(width: 6),
+          Text(
+            texto,
+            style: TextStyle(color: color, fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEstadoOtBanner(String? estadoOt, bool otCerrada) {
+    if (estadoOt == null) return const SizedBox.shrink();
+    final color = _colorEstadoOt(estadoOt);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withOpacity(0.25)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            otCerrada ? Icons.lock_outline : Icons.pending_actions,
+            color: color,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Orden de trabajo: $estadoOt',
+                  style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 13.5),
+                ),
+                if (otCerrada)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      'Esta OT ya fue cerrada. No se pueden hacer más cambios.',
+                      style: TextStyle(color: color.withOpacity(0.85), fontSize: 12),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSeccion({required String titulo, required IconData icono, required Widget child}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 3)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icono, size: 19, color: _colorPrimario),
+              const SizedBox(width: 8),
+              Text(
+                titulo,
+                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: _colorPrimario),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVacio(String texto) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Text(texto, style: TextStyle(color: Colors.grey.shade500, fontStyle: FontStyle.italic)),
+    );
+  }
+
+  Widget _buildFilaTarea(dynamic t) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: _colorFondo,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8)),
+            child: Icon(Icons.build, size: 16, color: Colors.blue.shade700),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t['nombre'], style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                const SizedBox(height: 2),
+                Text(
+                  '${t['tipo_trabajo']} · cada ${t['frecuencia_dias']} días',
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilaHistorial(dynamic o) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: _colorFondo,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(8)),
+            child: Icon(Icons.check, size: 16, color: Colors.green.shade700),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(o['descripcion_tarea'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                const SizedBox(height: 2),
+                Text(
+                  o['fecha_termino'] ?? '',
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBarraAcciones(bool puedeIniciar, bool puedeRepuesto, bool puedeCompletar) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 16, offset: const Offset(0, -4)),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildBotonAccion(
+              texto: 'Iniciar',
+              icono: Icons.play_arrow_rounded,
+              color: Colors.blue.shade700,
+              relleno: false,
+              habilitado: puedeIniciar,
+              onTap: _iniciar,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _buildBotonAccion(
+              texto: 'Repuesto',
+              icono: Icons.inventory_2_outlined,
+              color: Colors.orange.shade800,
+              relleno: false,
+              habilitado: puedeRepuesto,
+              onTap: _solicitarRepuesto,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _buildBotonAccion(
+              texto: 'Completar',
+              icono: Icons.check_rounded,
+              color: Colors.green.shade700,
+              relleno: true,
+              habilitado: puedeCompletar,
+              onTap: _completar,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBotonAccion({
+    required String texto,
+    required IconData icono,
+    required Color color,
+    required bool relleno,
+    required bool habilitado,
+    required VoidCallback onTap,
+  }) {
+    if (relleno) {
+      return ElevatedButton.icon(
+        onPressed: habilitado ? onTap : null,
+        icon: Icon(icono, size: 18),
+        label: Text(texto, style: const TextStyle(fontWeight: FontWeight.w600)),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: color,
+          disabledBackgroundColor: Colors.grey.shade300,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          elevation: 0,
+        ),
+      );
+    }
+    return OutlinedButton.icon(
+      onPressed: habilitado ? onTap : null,
+      icon: Icon(icono, size: 18),
+      label: Text(texto, style: const TextStyle(fontWeight: FontWeight.w600)),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: habilitado ? color : Colors.grey.shade400,
+        side: BorderSide(color: habilitado ? color : Colors.grey.shade300),
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
     );
   }
 }
