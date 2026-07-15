@@ -1,10 +1,10 @@
-import { useState, useRef } from 'react';
+import { useState, useMemo } from 'react';
 import Spline from '@splinetool/react-spline';
 
 // TODO: reemplaza esta URL por la que copiaste de Spline (Exportar -> Code Export -> React)
 // Recuerda: en el editor de Spline, pon el fondo de la escena en "Transparente",
 // y sube la calidad de renderizado / desactiva "Optimizar para rendimiento".
-const SPLINE_SCENE_URL = 'https://prod.spline.design/vqgK-k6NFntKs727/scene.splinecode';
+const SPLINE_SCENE_URL = 'https://prod.spline.design/EMf6UweplSaZmaUq/scene.splinecode';
 
 export default function LoginPage() {
   const [correo, setCorreo] = useState('');
@@ -15,9 +15,18 @@ export default function LoginPage() {
   const [error, setError] = useState(null);
   const [robotListo, setRobotListo] = useState(false);
 
-  const tarjetaRef = useRef(null);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [glowPos, setGlowPos] = useState({ x: 50, y: 45 });
+
+  // Particulas flotantes generadas una sola vez (posicion, tamaño, duracion y delay aleatorios)
+  const particulas = useMemo(() => {
+    return Array.from({ length: 20 }).map((_, i) => ({
+      id: i,
+      left: Math.random() * 55, // solo en la zona del robot, para no invadir el form
+      size: 2 + Math.random() * 3,
+      duration: 8 + Math.random() * 10,
+      delay: Math.random() * 8,
+    }));
+  }, []);
 
   const manejarSubmit = async (e) => {
     e.preventDefault();
@@ -36,15 +45,6 @@ export default function LoginPage() {
     }
   };
 
-  const manejarMovimientoTarjeta = (e) => {
-    const rect = tarjetaRef.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ x: y * -6, y: x * 8 });
-  };
-
-  const resetTarjeta = () => setTilt({ x: 0, y: 0 });
-
   const manejarMovimientoRobot = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 100;
@@ -52,159 +52,70 @@ export default function LoginPage() {
     setGlowPos({ x, y });
   };
 
+  const irARegistro = () => {
+    // Aca despues conectamos con tu router real, ej: navigate('/registro')
+    console.log('Ir a registro');
+  };
+
   return (
-    <div className="min-h-screen w-full flex flex-col md:flex-row bg-[#0B1622]">
-      {/* Columna izquierda: formulario */}
-      <div className="w-full md:w-[44%] flex items-center justify-center px-6 py-12 relative z-10 bg-[#0B1622]">
-        <div className="w-full max-w-sm animate-[fadeSlideUp_0.6s_ease-out]">
-          <div className="mb-9">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#3D7EBF] to-[#1E3A5F] shadow-lg shadow-[#3D7EBF]/30 flex items-center justify-center mb-5 ring-1 ring-white/10">
-              <span className="text-2xl">🛠️</span>
-            </div>
-            <h1 className="text-3xl font-bold text-white tracking-tight">GMAO Técnico</h1>
-            <p className="text-[#8FA3BF] text-sm mt-1.5">Panel administrativo · Mantenimiento industrial</p>
-          </div>
-
-          {/* Tarjeta con efecto tilt 3D siguiendo el mouse */}
-          <div
-            ref={tarjetaRef}
-            onMouseMove={manejarMovimientoTarjeta}
-            onMouseLeave={resetTarjeta}
-            style={{
-              transform: `perspective(900px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-              transition: 'transform 0.15s ease-out',
-            }}
-            className="bg-[#111F30]/80 backdrop-blur-xl border border-white/10 rounded-3xl shadow-2xl p-8"
-          >
-            <h2 className="text-lg font-bold text-white mb-1">Iniciar sesión</h2>
-            <p className="text-sm text-[#8FA3BF] mb-6">Ingresa tus credenciales para continuar</p>
-
-            <form onSubmit={manejarSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-[#C4D3E8] mb-1.5">Correo</label>
-                <input
-                  type="email"
-                  value={correo}
-                  onChange={(e) => setCorreo(e.target.value)}
-                  required
-                  placeholder="nombre@empresa.com"
-                  className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-[#5A7093] focus:border-[#3D7EBF] focus:bg-white/10 focus:ring-2 focus:ring-[#3D7EBF]/30 outline-none transition text-sm"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-[#C4D3E8] mb-1.5">Contraseña</label>
-                <div className="relative">
-                  <input
-                    type={ocultarPassword ? 'password' : 'text'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    className="w-full px-4 py-3 pr-11 rounded-xl bg-white/5 border border-white/10 text-white focus:border-[#3D7EBF] focus:bg-white/10 focus:ring-2 focus:ring-[#3D7EBF]/30 outline-none transition text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setOcultarPassword(!ocultarPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8FA3BF] hover:text-white transition"
-                    tabIndex={-1}
-                  >
-                    {ocultarPassword ? (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                        <line x1="1" y1="1" x2="23" y2="23" />
-                      </svg>
-                    ) : (
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between text-sm">
-                <label className="flex items-center gap-2 text-[#8FA3BF] cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={recordarme}
-                    onChange={(e) => setRecordarme(e.target.checked)}
-                    className="w-4 h-4 rounded accent-[#3D7EBF] cursor-pointer"
-                  />
-                  Recordarme
-                </label>
-                <button type="button" className="text-[#6FA6DE] hover:text-white transition">
-                  ¿Olvidaste tu contraseña?
-                </button>
-              </div>
-
-              {error && (
-                <div className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3">
-                  {error}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={cargando}
-                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#1E3A5F] to-[#3D7EBF] hover:from-[#2E5C8A] hover:to-[#4E8FD4] active:scale-[0.98] disabled:opacity-60 text-white font-semibold transition-all shadow-lg shadow-[#3D7EBF]/25 hover:shadow-[#3D7EBF]/40"
-              >
-                {cargando ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <svg className="animate-spin" width="18" height="18" viewBox="0 0 24 24" fill="none">
-                      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeOpacity="0.25" />
-                      <path d="M22 12a10 10 0 0 1-10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-                    </svg>
-                    Ingresando...
-                  </span>
-                ) : (
-                  'Ingresar'
-                )}
-              </button>
-            </form>
-          </div>
-
-          <p className="text-center text-[#5A7093] text-xs mt-6">
-            Sistema de gestión de mantenimiento industrial
-          </p>
-        </div>
-      </div>
-
-      {/* Columna derecha: robot 3D con glow que sigue el cursor */}
+    <div
+      className="min-h-screen w-full flex flex-col md:flex-row relative overflow-hidden"
+      style={{
+        background: 'linear-gradient(to right, #C4C4C4 0%, #6B6B6B 30%, #1A1A1A 70%, #000000 100%)',
+      }}
+    >
+      {/* Columna izquierda: robot 3D, fondo transparente para dejar ver el degradado del contenedor */}
       <div
         onMouseMove={manejarMovimientoRobot}
-        className="hidden md:block w-[56%] relative overflow-hidden bg-[#0B1622]"
+        className="hidden md:block w-[60%] relative overflow-hidden"
       >
-        {/* Glow que sigue al cursor */}
+        {/* Glow de pulso constante, blanco, muy sutil */}
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div
+            className="w-[600px] h-[600px] rounded-full animate-[pulseGlow_5s_ease-in-out_infinite]"
+            style={{
+              background: 'radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%)',
+            }}
+          />
+        </div>
+
+        {/* Glow que sigue al cursor, blanco */}
         <div
           className="absolute inset-0 transition-[background] duration-200 ease-out"
           style={{
-            background: `radial-gradient(circle at ${glowPos.x}% ${glowPos.y}%, rgba(61,126,191,0.4) 0%, rgba(30,58,95,0.2) 32%, rgba(11,22,34,1) 72%)`,
+            background: `radial-gradient(circle at ${glowPos.x}% ${glowPos.y}%, rgba(255,255,255,0.12) 0%, transparent 60%)`,
           }}
         />
 
-        {/* Patron de grid sutil */}
-        <div
-          className="absolute inset-0 opacity-[0.06]"
-          style={{
-            backgroundImage:
-              'linear-gradient(#3D7EBF 1px, transparent 1px), linear-gradient(90deg, #3D7EBF 1px, transparent 1px)',
-            backgroundSize: '48px 48px',
-          }}
-        />
+        {/* Particulas flotantes, blancas */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          {particulas.map((p) => (
+            <span
+              key={p.id}
+              className="absolute rounded-full bg-white/50"
+              style={{
+                left: `${p.left}%`,
+                bottom: '-10px',
+                width: `${p.size}px`,
+                height: `${p.size}px`,
+                animation: `floatParticle ${p.duration}s ease-in-out ${p.delay}s infinite`,
+              }}
+            />
+          ))}
+        </div>
 
         {/* Piso / sombra elipsoidal bajo el robot */}
-        <div className="absolute bottom-24 left-1/2 -translate-x-1/2 w-[420px] h-16 rounded-full bg-black/40 blur-2xl" />
+        <div className="absolute bottom-24 left-1/2 -translate-x-1/2 w-[420px] h-16 rounded-full bg-black/30 blur-2xl" />
 
         {/* Loading state mientras carga la escena 3D */}
         {!robotListo && (
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="flex flex-col items-center gap-3">
-              <svg className="animate-spin text-[#3D7EBF]" width="32" height="32" viewBox="0 0 24 24" fill="none">
+              <svg className="animate-spin text-white" width="32" height="32" viewBox="0 0 24 24" fill="none">
                 <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeOpacity="0.25" />
                 <path d="M22 12a10 10 0 0 1-10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
               </svg>
-              <span className="text-[#5A7093] text-xs">Cargando escena 3D...</span>
+              <span className="text-white/60 text-xs">Cargando escena 3D...</span>
             </div>
           </div>
         )}
@@ -217,10 +128,131 @@ export default function LoginPage() {
           <Spline scene={SPLINE_SCENE_URL} onLoad={() => setRobotListo(true)} />
         </div>
 
-        {/* Etiqueta flotante decorativa */}
-        <div className="absolute top-8 left-8 flex items-center gap-2 bg-white/5 backdrop-blur-md border border-white/10 rounded-full px-4 py-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span className="text-white/80 text-xs font-medium">Sistema en línea</span>
+        {/* Tapa del watermark de Spline, tono oscuro aproximado al degradado en esa zona */}
+        <div className="absolute bottom-3 right-3 w-40 h-11 bg-[#1A1A1A] rounded-md z-10" />
+      </div>
+
+      {/* Columna derecha: formulario, sin fondo propio, deja ver el degradado del contenedor */}
+      <div className="w-full md:w-[40%] flex items-center justify-center pl-14 pr-8 py-12 relative z-10">
+        <div className="w-full max-w-sm animate-[fadeSlideUp_0.6s_ease-out]">
+          <div className="mb-8 flex flex-col items-center gap-3 text-center">
+            <div className="w-11 h-11 rounded-xl border border-white flex items-center justify-center">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </div>
+            <span className="text-white font-bold tracking-tight text-lg">GMAO</span>
+          </div>
+
+          <h2 className="text-2xl font-bold text-white mb-1.5 text-center">Iniciar sesión</h2>
+          <p className="text-sm text-white/60 mb-8 text-center">Ingresa tus credenciales para continuar</p>
+
+          <form onSubmit={manejarSubmit} className="space-y-5">
+            <div>
+              <label className="block text-sm font-medium text-white/90 mb-2">Correo</label>
+              <input
+                type="email"
+                value={correo}
+                onChange={(e) => setCorreo(e.target.value)}
+                required
+                placeholder="nombre@empresa.com"
+                className="w-full px-3 py-2.5 bg-transparent border border-white/40 rounded-lg text-white placeholder:text-white/35 focus:border-white outline-none transition text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-white/90 mb-2">Contraseña</label>
+              <div className="relative">
+                <input
+                  type={ocultarPassword ? 'password' : 'text'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="w-full px-3 py-2.5 pr-10 bg-transparent border border-white/40 rounded-lg text-white focus:border-white outline-none transition text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setOcultarPassword(!ocultarPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white transition"
+                  tabIndex={-1}
+                >
+                  {ocultarPassword ? (
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                    </svg>
+                  ) : (
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-sm pt-1">
+              <label className="flex items-center gap-2 text-white/70 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={recordarme}
+                  onChange={(e) => setRecordarme(e.target.checked)}
+                  className="w-4 h-4 rounded accent-white cursor-pointer"
+                />
+                Recordarme
+              </label>
+              <button type="button" className="text-white hover:text-white/70 transition underline underline-offset-2">
+                ¿Olvidaste tu contraseña?
+              </button>
+            </div>
+
+            {error && (
+              <div className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3">
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={cargando}
+              className="w-full py-3.5 rounded-xl border border-white bg-transparent hover:bg-white/10 active:scale-[0.98] disabled:opacity-50 text-white font-semibold transition-all mt-2"
+            >
+              {cargando ? (
+                <span className="flex items-center justify-center gap-2">
+                  <svg className="animate-spin" width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeOpacity="0.25" />
+                    <path d="M22 12a10 10 0 0 1-10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+                  </svg>
+                  Ingresando...
+                </span>
+              ) : (
+                'Ingresar'
+              )}
+            </button>
+          </form>
+
+          {/* Separador y link de registro */}
+          <div className="flex items-center gap-3 mt-6">
+            <div className="flex-1 h-px bg-white/15" />
+            <span className="text-xs text-white/35">o</span>
+            <div className="flex-1 h-px bg-white/15" />
+          </div>
+
+          <p className="text-center text-sm text-white/60 mt-5">
+            ¿No tienes cuenta?{' '}
+            <button
+              type="button"
+              onClick={irARegistro}
+              className="text-white underline underline-offset-2 hover:text-white/70 transition"
+            >
+              Regístrate
+            </button>
+          </p>
+
+          <p className="text-center text-white/50 text-xs mt-6">
+            Sistema de gestión de mantenimiento industrial
+          </p>
         </div>
       </div>
 
@@ -228,6 +260,16 @@ export default function LoginPage() {
         @keyframes fadeSlideUp {
           from { opacity: 0; transform: translateY(16px); }
           to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulseGlow {
+          0%, 100% { opacity: 0.5; transform: scale(1); }
+          50% { opacity: 0.85; transform: scale(1.15); }
+        }
+        @keyframes floatParticle {
+          0% { transform: translateY(0) translateX(0); opacity: 0; }
+          10% { opacity: 1; }
+          90% { opacity: 1; }
+          100% { transform: translateY(-620px) translateX(20px); opacity: 0; }
         }
       `}</style>
     </div>
