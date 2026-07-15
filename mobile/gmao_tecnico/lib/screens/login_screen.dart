@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import 'agenda_screen.dart';
+import 'registro_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -85,6 +86,12 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
         });
       }
     }
+  }
+
+  void _irARegistro() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const RegistroScreen()),
+    );
   }
 
   @override
@@ -210,7 +217,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   }
 
   Widget _buildPatronIndustrial() {
-    // Iconos de engranaje muy tenues, referencia sutil al rubro industrial
     final posiciones = [
       const Offset(0.12, 0.10),
       const Offset(0.85, 0.22),
@@ -320,6 +326,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
             ),
             const SizedBox(height: 22),
             _buildBotonIngresar(),
+            const SizedBox(height: 16),
+            _buildLinkRegistro(),
           ],
         ),
       ),
@@ -465,6 +473,27 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildLinkRegistro() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text('¿No tienes cuenta?', style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
+        TextButton(
+          onPressed: _cargando ? null : _irARegistro,
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          child: Text(
+            'Regístrate',
+            style: TextStyle(color: _colorPrimario, fontWeight: FontWeight.bold, fontSize: 13),
+          ),
+        ),
+      ],
     );
   }
 }
