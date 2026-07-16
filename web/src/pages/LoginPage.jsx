@@ -1,12 +1,22 @@
 import { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Spline from '@splinetool/react-spline';
+import { login } from '../services/api';
 
 // TODO: reemplaza esta URL por la que copiaste de Spline (Exportar -> Code Export -> React)
 // Recuerda: en el editor de Spline, pon el fondo de la escena en "Transparente",
 // y sube la calidad de renderizado / desactiva "Optimizar para rendimiento".
 const SPLINE_SCENE_URL = 'https://prod.spline.design/EMf6UweplSaZmaUq/scene.splinecode';
 
+// A donde mandamos a cada rol despues de iniciar sesion
+const RUTA_POR_ROL = {
+  Administrador: '/admin',
+  Almacenero: '/almacen',
+  Tecnico: '/almacen', // ajustar si el Tecnico tiene su propia pantalla web mas adelante
+};
+
 export default function LoginPage() {
+  const navigate = useNavigate();
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
   const [ocultarPassword, setOcultarPassword] = useState(true);
@@ -17,11 +27,10 @@ export default function LoginPage() {
 
   const [glowPos, setGlowPos] = useState({ x: 50, y: 45 });
 
-  // Particulas flotantes generadas una sola vez (posicion, tamaño, duracion y delay aleatorios)
   const particulas = useMemo(() => {
     return Array.from({ length: 20 }).map((_, i) => ({
       id: i,
-      left: Math.random() * 55, // solo en la zona del robot, para no invadir el form
+      left: Math.random() * 55,
       size: 2 + Math.random() * 3,
       duration: 8 + Math.random() * 10,
       delay: Math.random() * 8,
@@ -34,12 +43,11 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      // Aca despues conectamos con tu backend real (services/api.js)
-      // const data = await login(correo, password);
-      await new Promise((r) => setTimeout(r, 600));
-      console.log('Login con', correo, password, recordarme);
+      const sesion = await login(correo, password);
+      const destino = RUTA_POR_ROL[sesion.rol] || '/login';
+      navigate(destino, { replace: true });
     } catch (err) {
-      setError(err.message || 'Error al iniciar sesion');
+      setError(err.response?.data?.error || 'Credenciales invalidas');
     } finally {
       setCargando(false);
     }
@@ -53,8 +61,7 @@ export default function LoginPage() {
   };
 
   const irARegistro = () => {
-    // Aca despues conectamos con tu router real, ej: navigate('/registro')
-    console.log('Ir a registro');
+    navigate('/registro');
   };
 
   return (
@@ -64,12 +71,10 @@ export default function LoginPage() {
         background: 'linear-gradient(to right, #C4C4C4 0%, #6B6B6B 30%, #1A1A1A 70%, #000000 100%)',
       }}
     >
-      {/* Columna izquierda: robot 3D, fondo transparente para dejar ver el degradado del contenedor */}
       <div
         onMouseMove={manejarMovimientoRobot}
         className="hidden md:block w-[60%] relative overflow-hidden"
       >
-        {/* Glow de pulso constante, blanco, muy sutil */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div
             className="w-[600px] h-[600px] rounded-full animate-[pulseGlow_5s_ease-in-out_infinite]"
@@ -79,7 +84,6 @@ export default function LoginPage() {
           />
         </div>
 
-        {/* Glow que sigue al cursor, blanco */}
         <div
           className="absolute inset-0 transition-[background] duration-200 ease-out"
           style={{
@@ -87,7 +91,6 @@ export default function LoginPage() {
           }}
         />
 
-        {/* Particulas flotantes, blancas */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           {particulas.map((p) => (
             <span
@@ -104,10 +107,8 @@ export default function LoginPage() {
           ))}
         </div>
 
-        {/* Piso / sombra elipsoidal bajo el robot */}
         <div className="absolute bottom-24 left-1/2 -translate-x-1/2 w-[420px] h-16 rounded-full bg-black/30 blur-2xl" />
 
-        {/* Loading state mientras carga la escena 3D */}
         {!robotListo && (
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="flex flex-col items-center gap-3">
@@ -120,7 +121,6 @@ export default function LoginPage() {
           </div>
         )}
 
-        {/* Robot con fondo transparente (configurado en el editor de Spline) */}
         <div
           className="absolute inset-0 transition-opacity duration-700"
           style={{ opacity: robotListo ? 1 : 0 }}
@@ -128,11 +128,9 @@ export default function LoginPage() {
           <Spline scene={SPLINE_SCENE_URL} onLoad={() => setRobotListo(true)} />
         </div>
 
-        {/* Tapa del watermark de Spline, tono oscuro aproximado al degradado en esa zona */}
         <div className="absolute bottom-3 right-3 w-40 h-11 bg-[#1A1A1A] rounded-md z-10" />
       </div>
 
-      {/* Columna derecha: formulario, sin fondo propio, deja ver el degradado del contenedor */}
       <div className="w-full md:w-[40%] flex items-center justify-center pl-14 pr-8 py-12 relative z-10">
         <div className="w-full max-w-sm animate-[fadeSlideUp_0.6s_ease-out]">
           <div className="mb-8 flex flex-col items-center gap-3 text-center">
@@ -232,7 +230,6 @@ export default function LoginPage() {
             </button>
           </form>
 
-          {/* Separador y link de registro */}
           <div className="flex items-center gap-3 mt-6">
             <div className="flex-1 h-px bg-white/15" />
             <span className="text-xs text-white/35">o</span>

@@ -2,7 +2,25 @@ const pool = require('../config/db');
 
 async function listarMaquinas(req, res) {
   try {
-    const [rows] = await pool.query('SELECT * FROM maquinas');
+    const { estado, id_ambiente } = req.query;
+    let sql = 'SELECT * FROM maquinas';
+    const condiciones = [];
+    const params = [];
+
+    if (estado) {
+      condiciones.push('estado = ?');
+      params.push(estado);
+    }
+    if (id_ambiente) {
+      condiciones.push('id_ambiente = ?');
+      params.push(id_ambiente);
+    }
+    if (condiciones.length > 0) {
+      sql += ' WHERE ' + condiciones.join(' AND ');
+    }
+    sql += ' ORDER BY nombre ASC';
+
+    const [rows] = await pool.query(sql, params);
     res.json(rows);
   } catch (error) {
     console.error(error);
@@ -31,4 +49,82 @@ async function fichaTecnica(req, res) {
   }
 }
 
-module.exports = { listarMaquinas, fichaTecnica };
+// ============================================================
+// POST /api/maquinas
+// id_maquina es el codigo de activo (ej: 'ME005'), lo ingresa el Admin
+// a mano en vez de ser autoincremental.
+// ============================================================
+async function crearMaquina(req, res) {
+  try {
+    const {
+      id_maquina, codigo_anterior, id_ambiente, nombre, marca,
+      modelo, nro_serie, estado, criticidad, en_pmp, foto_url,
+    } = req.body;
+
+    if (!id_maquina || !id_ambiente || !nombre) {
+      return res.status(400).json({ error: 'id_maquina, id_ambiente y nombre son obligatorios' });
+    }
+
+    const [existente] = await pool.query('SELECT id_maquina FROM maquinas WHERE id_maquina = ?', [id_maquina]);
+    if (existente.length > 0) {
+      return res.status(409).json({ error: `Ya existe una maquina con el codigo '${id_maquina}'` });
+    }
+
+    await pool.query(
+      `INSERT INTO maquinas
+        (id_maquina, codigo_anterior, id_ambiente, nombre, marca, modelo,
+         nro_serie, estado, criticidad, en_pmp, foto_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id_maquina, codigo_anterior || null, id_ambiente, nombre, marca || null,
+        modelo || null, nro_serie || null, estado || 'Operativo', criticidad || null,
+        en_pmp ? 1 : 0, foto_url || null,
+      ]
+    );
+
+    res.status(201).json({ id_maquina, mensaje: 'Maquina creada correctamente' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al crear la maquina', detalle: error.message });
+  }
+}
+
+// ============================================================
+// PUT /api/maquinas/:id
+// ============================================================
+async function editarMaquina(req, res) {
+  try {
+    const { id } = req.params;
+    const {
+      codigo_anterior, id_ambiente, nombre, marca, modelo,
+      nro_serie, estado, criticidad, en_pmp, foto_url,
+    } = req.body;
+
+    if (!id_ambiente || !nombre) {
+      return res.status(400).json({ error: 'id_ambiente y nombre son obligatorios' });
+    }
+
+    const [result] = await pool.query(
+      `UPDATE maquinas SET
+        codigo_anterior = ?, id_ambiente = ?, nombre = ?, marca = ?, modelo = ?,
+        nro_serie = ?, estado = ?, criticidad = ?, en_pmp = ?, foto_url = ?
+       WHERE id_maquina = ?`,
+      [
+        codigo_anterior || null, id_ambiente, nombre, marca || null, modelo || null,
+        nro_serie || null, estado || 'Operativo', criticidad || null,
+        en_pmp ? 1 : 0, foto_url || null, id,
+      ]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Maquina no encontrada' });
+    }
+
+    res.json({ mensaje: 'Maquina actualizada correctamente' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al editar la maquina', detalle: error.message });
+  }
+}
+
+module.exports = { listarMaquinas, fichaTecnica, crearMaquina, editarMaquina };

@@ -1,6 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from './pages/LoginPage';
 import AlmacenPage from './pages/AlmacenPage';
+import MovimientosPage from './pages/MovimientosPage';
+import OrdenesTrabajoPage from './pages/OrdenesTrabajoPage';
+import MaquinasPage from './pages/MaquinasPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import ProtectedRoute from './components/ProtectedRoute';
 
@@ -20,10 +23,37 @@ function App() {
         />
 
         <Route
+          path="/maquinas"
+          element={
+            <ProtectedRoute rolesPermitidos={['Administrador']}>
+              <MaquinasPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/ot"
+          element={
+            <ProtectedRoute rolesPermitidos={['Administrador']}>
+              <OrdenesTrabajoPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
           path="/almacen"
           element={
             <ProtectedRoute rolesPermitidos={['Almacenero', 'Administrador']}>
               <AlmacenPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/almacen/movimientos"
+          element={
+            <ProtectedRoute rolesPermitidos={['Almacenero', 'Administrador']}>
+              <MovimientosPage />
             </ProtectedRoute>
           }
         />

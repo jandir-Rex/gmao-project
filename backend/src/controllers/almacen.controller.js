@@ -128,6 +128,34 @@ async function obtenerMovimientos(req, res) {
 }
 
 // ============================================================
+// GET /api/almacen/movimientos?fecha=YYYY-MM-DD
+// Reporte general de TODOS los movimientos (no de un repuesto puntual).
+// Si no se manda fecha, trae el historial completo.
+// ============================================================
+async function listarMovimientosGeneral(req, res) {
+  try {
+    const { fecha } = req.query;
+    let sql = `
+      SELECT m.*, a.descripcion AS descripcion_repuesto, u.nombre AS nombre_usuario
+      FROM movimientos_almacen m
+      JOIN almacen a ON a.id_repuesto = m.id_repuesto
+      JOIN usuarios u ON u.id_usuario = m.id_usuario
+    `;
+    const params = [];
+    if (fecha) {
+      sql += ' WHERE DATE(m.fecha) = ?';
+      params.push(fecha);
+    }
+    sql += ' ORDER BY m.fecha DESC';
+    const [rows] = await pool.query(sql, params);
+    res.json(rows);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al consultar movimientos', detalle: error.message });
+  }
+}
+
+// ============================================================
 // POST /api/almacen
 // ============================================================
 async function crearAlmacen(req, res) {
@@ -498,6 +526,7 @@ module.exports = {
   bajoStock,
   obtenerAlmacen,
   obtenerMovimientos,
+  listarMovimientosGeneral,
   crearAlmacen,
   editarAlmacen,
   registrarEntrada,

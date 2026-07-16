@@ -7,6 +7,7 @@ const {
   bajoStock,
   obtenerAlmacen,
   obtenerMovimientos,
+  listarMovimientosGeneral,
   crearAlmacen,
   editarAlmacen,
   registrarEntrada,
@@ -23,9 +24,10 @@ const upload = multer({
   limits: { fileSize: 100 * 1024 * 1024 } // 100MB, los Excel reales pesan hasta ~70MB
 });
 
-// IMPORTANTE: '/bajo-stock' e '/importar' van ANTES de '/:id',
-// si no Express interpreta "bajo-stock" como si fuera un id.
+// IMPORTANTE: '/bajo-stock', '/movimientos' e '/importar' van ANTES de '/:id',
+// si no Express interpreta esas palabras como si fueran un id.
 router.get('/bajo-stock', bajoStock);
+router.get('/movimientos', listarMovimientosGeneral);
 router.post('/importar', upload.single('archivo'), importarExcel);
 
 router.get('/', listarAlmacen);
