@@ -26,7 +26,6 @@ async function agendaTecnico(req, res) {
   }
 }
 
-// NUEVO: consultar una OT puntual (para que el frontend sepa su estado real)
 async function obtenerOt(req, res) {
   const { id } = req.params;
   try {
@@ -38,6 +37,35 @@ async function obtenerOt(req, res) {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Error al obtener la OT', detalle: error.message });
+  }
+}
+
+async function listarOt(req, res) {
+  const { estado } = req.query;
+  try {
+    let sql = `
+      SELECT ot.nro_ot, ot.tipo_ot, ot.tipo_falla, ot.descripcion_tarea, ot.estado,
+             ot.fecha_programada, ot.fecha_max_entrega, ot.fecha_inicio, ot.fecha_termino,
+             m.id_maquina, m.nombre AS nombre_maquina,
+             tec.id_usuario AS id_tecnico, tec.nombre AS nombre_tecnico,
+             admin.nombre AS nombre_admin
+      FROM ot
+      JOIN maquinas m ON ot.id_maquina = m.id_maquina
+      JOIN usuarios tec ON ot.id_tecnico = tec.id_usuario
+      JOIN usuarios admin ON ot.id_admin = admin.id_usuario
+    `;
+    const params = [];
+    if (estado) {
+      sql += ' WHERE ot.estado = ?';
+      params.push(estado);
+    }
+    sql += ' ORDER BY ot.fecha_programada DESC, ot.nro_ot DESC';
+
+    const [rows] = await pool.query(sql, params);
+    res.json(rows);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al listar las OT', detalle: error.message });
   }
 }
 
@@ -74,7 +102,6 @@ async function iniciarOt(req, res) {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
-    // FOR UPDATE bloquea la fila para evitar que 2 requests simultaneos la inicien 2 veces
     const [otRows] = await connection.query('SELECT id_maquina, estado FROM ot WHERE nro_ot = ? FOR UPDATE', [id]);
     if (otRows.length === 0) {
       await connection.rollback();
@@ -97,6 +124,41 @@ async function iniciarOt(req, res) {
   }
 }
 
+async function reasignarOt(req, res) {
+  const { id } = req.params;
+  const { id_tecnico } = req.body;
+
+  if (!id_tecnico) {
+    return res.status(400).json({ error: 'id_tecnico es obligatorio' });
+  }
+
+  try {
+    const [otRows] = await pool.query('SELECT estado FROM ot WHERE nro_ot = ?', [id]);
+    if (otRows.length === 0) {
+      return res.status(404).json({ error: 'OT no encontrada' });
+    }
+    if (otRows[0].estado !== 'Pendiente') {
+      return res.status(409).json({
+        error: `No se puede reasignar: la OT esta en estado '${otRows[0].estado}' (solo se reasignan OT Pendientes)`,
+      });
+    }
+
+    const [tecnicoRows] = await pool.query(
+      `SELECT id_usuario FROM usuarios WHERE id_usuario = ? AND rol = 'Tecnico' AND activo = 1`,
+      [id_tecnico]
+    );
+    if (tecnicoRows.length === 0) {
+      return res.status(400).json({ error: 'El tecnico indicado no existe o no esta activo' });
+    }
+
+    await pool.query('UPDATE ot SET id_tecnico = ? WHERE nro_ot = ?', [id_tecnico, id]);
+    res.json({ mensaje: 'OT reasignada correctamente' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al reasignar la OT', detalle: error.message });
+  }
+}
+
 async function registrarRepuestos(req, res) {
   const { id } = req.params;
   const repuestos = req.body;
@@ -104,7 +166,6 @@ async function registrarRepuestos(req, res) {
     return res.status(400).json({ error: 'Debes enviar un array de repuestos' });
   }
   try {
-    // Validar que la OT no este ya cerrada antes de aceptar repuestos
     const [otRows] = await pool.query('SELECT estado FROM ot WHERE nro_ot = ?', [id]);
     if (otRows.length === 0) {
       return res.status(404).json({ error: 'OT no encontrada' });
@@ -137,7 +198,6 @@ async function completarOt(req, res) {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
-    // FOR UPDATE bloquea la fila: evita doble-completado y doble descuento de stock
     const [otRows] = await connection.query('SELECT id_maquina, estado FROM ot WHERE nro_ot = ? FOR UPDATE', [id]);
     if (otRows.length === 0) {
       await connection.rollback();
@@ -174,4 +234,13 @@ async function completarOt(req, res) {
   }
 }
 
-module.exports = { agendaTecnico, obtenerOt, crearOt, iniciarOt, registrarRepuestos, completarOt };
+module.exports = {
+  agendaTecnico,
+  obtenerOt,
+  listarOt,
+  crearOt,
+  iniciarOt,
+  reasignarOt,
+  registrarRepuestos,
+  completarOt,
+};

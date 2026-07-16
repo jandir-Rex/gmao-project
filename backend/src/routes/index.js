@@ -16,5 +16,7 @@ router.use('/maquinas', require('./maquinas.routes'));
 router.use('/almacen', require('./almacen.routes'));
 router.use('/tecnico', permitirRoles('Tecnico', 'Administrador'), require('./tecnico.routes'));
 router.use('/ot', require('./ot.routes'));
+router.use('/ambientes', permitirRoles('Administrador'), require('./ambientes.routes'));
+router.use('/usuarios', permitirRoles('Administrador'), require('./usuarios.routes'));
 
 module.exports = router;
