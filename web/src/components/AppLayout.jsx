@@ -3,7 +3,6 @@ import { logout, obtenerSesion } from '../services/api';
 import {
   LayoutDashboard,
   Package,
-  Wrench,
   ClipboardList,
   History,
   LogOut,
@@ -34,10 +33,22 @@ export default function AppLayout({ children }) {
   return (
     <div className="min-h-screen bg-gray-50 flex">
       {/* Sidebar */}
-      <aside className="w-64 bg-[#1E3A5F] text-white flex flex-col shrink-0">
-        <div className="px-5 py-5 flex items-center gap-3 border-b border-white/10">
-          <div className="w-9 h-9 rounded-xl bg-[#C9A24B] flex items-center justify-center">
-            <Wrench size={17} className="text-[#1E3A5F]" />
+      <aside
+        className="w-64 text-white flex flex-col shrink-0 relative overflow-hidden"
+        style={{ background: 'linear-gradient(160deg, #1A2B45 0%, #0B1420 60%, #000000 100%)' }}
+      >
+        {/* Glow violeta decorativo en la esquina superior */}
+        <div
+          className="absolute -top-10 -left-10 w-40 h-40 rounded-full pointer-events-none"
+          style={{ background: 'radial-gradient(circle, rgba(124,58,237,0.25) 0%, transparent 70%)' }}
+        />
+
+        <div className="px-5 py-5 flex items-center gap-3 border-b border-white/10 relative">
+          <div
+            className="w-9 h-9 rounded-xl flex items-center justify-center"
+            style={{ background: 'linear-gradient(135deg, #7C3AED, #4C1D95)' }}
+          >
+            <Settings size={17} className="text-white" />
           </div>
           <div>
             <p className="text-sm font-bold leading-tight">GMAO</p>
@@ -45,7 +56,7 @@ export default function AppLayout({ children }) {
           </div>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1">
+        <nav className="flex-1 px-3 py-4 space-y-1 relative">
           {itemsVisibles.map(({ to, icono: Icono, texto }) => (
             <NavLink
               key={to}
@@ -53,9 +64,12 @@ export default function AppLayout({ children }) {
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${
                   isActive
-                    ? 'bg-white/10 text-white'
+                    ? 'text-white border-l-2 border-[#7C3AED]'
                     : 'text-white/60 hover:bg-white/5 hover:text-white'
                 }`
+              }
+              style={({ isActive }) =>
+                isActive ? { background: 'rgba(124,58,237,0.25)' } : undefined
               }
             >
               <Icono size={17} />
@@ -64,7 +78,7 @@ export default function AppLayout({ children }) {
           ))}
         </nav>
 
-        <div className="px-3 py-4 border-t border-white/10">
+        <div className="px-3 py-4 border-t border-white/10 relative">
           <div className="px-3 py-2 mb-2">
             <p className="text-xs font-semibold text-white truncate">{sesion?.nombre}</p>
             <p className="text-[11px] text-white/50">{sesion?.rol}</p>

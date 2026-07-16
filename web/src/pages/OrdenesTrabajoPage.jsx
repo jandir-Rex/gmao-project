@@ -18,15 +18,15 @@ const FILTROS = ['Todas', 'Pendiente', 'En Proceso', 'Completada', 'Cancelada'];
 function colorEstado(estado) {
   switch (estado) {
     case 'Pendiente':
-      return { bg: 'bg-blue-50', text: 'text-blue-700', dot: 'bg-blue-500' };
+      return { bg: 'bg-blue-500/10', text: 'text-blue-400', dot: 'bg-blue-400' };
     case 'En Proceso':
-      return { bg: 'bg-orange-50', text: 'text-orange-700', dot: 'bg-orange-500' };
+      return { bg: 'bg-orange-500/10', text: 'text-orange-400', dot: 'bg-orange-400' };
     case 'Completada':
-      return { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-500' };
+      return { bg: 'bg-emerald-500/10', text: 'text-emerald-400', dot: 'bg-emerald-400' };
     case 'Cancelada':
-      return { bg: 'bg-gray-100', text: 'text-gray-600', dot: 'bg-gray-400' };
+      return { bg: 'bg-white/10', text: 'text-gray-300', dot: 'bg-gray-400' };
     default:
-      return { bg: 'bg-gray-50', text: 'text-gray-600', dot: 'bg-gray-400' };
+      return { bg: 'bg-white/10', text: 'text-gray-300', dot: 'bg-gray-400' };
   }
 }
 
@@ -116,20 +116,33 @@ export default function OrdenesTrabajoPage() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-gray-50">
-        <header className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+      <div
+        className="min-h-screen"
+        style={{
+          background: 'linear-gradient(160deg, #1A1030 0%, #0B0B14 45%, #000000 100%)',
+        }}
+      >
+        <header className="relative px-6 py-4 flex items-center justify-between border-b border-white/10">
+          <div
+            className="absolute bottom-0 left-0 w-full h-[2px]"
+            style={{ background: 'linear-gradient(to right, #7C3AED, #4C1D95, transparent)' }}
+          />
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#1E3A5F]/10 flex items-center justify-center">
-              <ClipboardList size={18} className="text-[#1E3A5F]" />
+            <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center">
+              <ClipboardList size={18} className="text-white" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-[#1E3A5F] leading-tight">Órdenes de trabajo</h1>
-              <p className="text-xs text-gray-400">Asignación y seguimiento de OT</p>
+              <h1 className="text-lg font-bold text-white leading-tight">Órdenes de trabajo</h1>
+              <p className="text-xs text-white/40">Asignación y seguimiento de OT</p>
             </div>
           </div>
           <button
             onClick={() => setModalCrearAbierto(true)}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#C9A24B] hover:bg-[#B8923D] text-white text-sm font-semibold shadow-sm shadow-[#C9A24B]/30 transition"
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-white text-sm font-semibold shadow-sm transition hover:opacity-90"
+            style={{
+              background: 'linear-gradient(135deg, #7C3AED, #4C1D95)',
+              boxShadow: '0 2px 10px rgba(124,58,237,0.4)',
+            }}
           >
             <Plus size={16} />
             Nueva OT
@@ -139,17 +152,17 @@ export default function OrdenesTrabajoPage() {
         <main className="p-6 max-w-6xl mx-auto">
           {/* Resumen */}
           <div className="grid grid-cols-3 gap-3 mb-4">
-            <div className="bg-white rounded-xl p-4 shadow-sm">
-              <p className="text-xs text-gray-400 mb-1">Pendientes</p>
-              <p className="text-2xl font-bold text-blue-600">{resumen.pendientes}</p>
+            <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+              <p className="text-xs text-white/40 mb-1">Pendientes</p>
+              <p className="text-2xl font-bold text-blue-400">{resumen.pendientes}</p>
             </div>
-            <div className="bg-white rounded-xl p-4 shadow-sm">
-              <p className="text-xs text-gray-400 mb-1">En proceso</p>
-              <p className="text-2xl font-bold text-orange-600">{resumen.enProceso}</p>
+            <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+              <p className="text-xs text-white/40 mb-1">En proceso</p>
+              <p className="text-2xl font-bold text-orange-400">{resumen.enProceso}</p>
             </div>
-            <div className="bg-white rounded-xl p-4 shadow-sm">
-              <p className="text-xs text-gray-400 mb-1">Completadas</p>
-              <p className="text-2xl font-bold text-emerald-600">{resumen.completadas}</p>
+            <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+              <p className="text-xs text-white/40 mb-1">Completadas</p>
+              <p className="text-2xl font-bold text-emerald-400">{resumen.completadas}</p>
             </div>
           </div>
 
@@ -163,9 +176,10 @@ export default function OrdenesTrabajoPage() {
                   onClick={() => setFiltro(f)}
                   className={`px-4 py-2 rounded-xl text-sm font-medium transition ${
                     activo
-                      ? 'bg-[#1E3A5F] text-white'
-                      : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-100'
+                      ? 'text-white'
+                      : 'bg-white/5 border border-white/10 text-white/60 hover:bg-white/10 hover:text-white'
                   }`}
+                  style={activo ? { background: 'linear-gradient(135deg, #7C3AED, #4C1D95)' } : undefined}
                 >
                   {f}
                 </button>
@@ -174,20 +188,20 @@ export default function OrdenesTrabajoPage() {
           </div>
 
           {error && (
-            <div className="bg-red-50 border border-red-100 text-red-700 text-sm rounded-xl p-3 mb-4">
+            <div className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3 mb-4">
               {error}
             </div>
           )}
 
           {/* Listado */}
           {cargando ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-2 text-gray-400">
-              <Loader2 size={24} className="animate-spin text-[#1E3A5F]" />
+            <div className="flex flex-col items-center justify-center py-16 gap-2 text-white/40">
+              <Loader2 size={24} className="animate-spin text-white" />
               <span className="text-xs">Cargando órdenes de trabajo...</span>
             </div>
           ) : ordenes.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-2 text-gray-400 bg-white rounded-2xl shadow-sm">
-              <Inbox size={28} className="text-gray-300" />
+            <div className="flex flex-col items-center justify-center py-16 gap-2 text-white/40 bg-white/5 border border-white/10 rounded-2xl">
+              <Inbox size={28} className="text-white/20" />
               <span className="text-xs">
                 {filtro === 'Todas' ? 'No hay órdenes de trabajo registradas.' : `No hay OT en estado "${filtro}".`}
               </span>
@@ -202,30 +216,30 @@ export default function OrdenesTrabajoPage() {
                 return (
                   <div
                     key={ot.nro_ot}
-                    className="bg-white rounded-2xl shadow-sm p-4 hover:shadow-md transition"
+                    className="bg-white/5 border border-white/10 rounded-2xl p-4 hover:bg-white/[0.07] transition"
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-start gap-3 flex-1 min-w-0">
-                        <div className="w-10 h-10 rounded-xl bg-[#1E3A5F]/8 flex items-center justify-center shrink-0">
-                          <Wrench size={16} className="text-[#1E3A5F]" />
+                        <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                          <Wrench size={16} className="text-white" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-bold text-gray-400">#{ot.nro_ot}</span>
-                            <span className="font-semibold text-gray-800 truncate">{ot.nombre_maquina}</span>
+                            <span className="text-xs font-bold text-white/40">#{ot.nro_ot}</span>
+                            <span className="font-semibold text-white truncate">{ot.nombre_maquina}</span>
                             <span
                               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${colores.bg} ${colores.text}`}
                             >
                               <span className={`w-1.5 h-1.5 rounded-full ${colores.dot}`} />
                               {ot.estado}
                             </span>
-                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">
+                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/10 text-white/50">
                               {ot.tipo_ot}
                             </span>
                           </div>
-                          <p className="text-sm text-gray-600 mt-1 truncate">{ot.descripcion_tarea}</p>
+                          <p className="text-sm text-white/60 mt-1 truncate">{ot.descripcion_tarea}</p>
 
-                          <div className="flex items-center gap-4 mt-2 text-xs text-gray-400">
+                          <div className="flex items-center gap-4 mt-2 text-xs text-white/40">
                             <span className="flex items-center gap-1">
                               <UserCog size={12} />
                               {ot.nombre_tecnico}
@@ -241,7 +255,7 @@ export default function OrdenesTrabajoPage() {
                       {puedeReasignar && !enEdicion && (
                         <button
                           onClick={() => abrirReasignar(ot)}
-                          className="shrink-0 text-xs font-medium text-[#1E3A5F] hover:underline whitespace-nowrap"
+                          className="shrink-0 text-xs font-medium text-[#A78BFA] hover:underline whitespace-nowrap"
                         >
                           Reasignar
                         </button>
@@ -249,14 +263,14 @@ export default function OrdenesTrabajoPage() {
                     </div>
 
                     {enEdicion && (
-                      <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2">
+                      <div className="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center gap-2">
                         <select
                           value={nuevoTecnico}
                           onChange={(e) => setNuevoTecnico(e.target.value)}
-                          className="px-3 py-2 rounded-lg border border-gray-200 focus:border-[#1E3A5F] outline-none text-sm bg-white"
+                          className="px-3 py-2 rounded-lg border border-white/10 bg-white/5 text-white focus:border-[#7C3AED] outline-none text-sm"
                         >
                           {tecnicos.map((t) => (
-                            <option key={t.id_usuario} value={t.id_usuario}>
+                            <option key={t.id_usuario} value={t.id_usuario} className="bg-[#0B0B14] text-white">
                               {t.nombre}
                             </option>
                           ))}
@@ -264,18 +278,19 @@ export default function OrdenesTrabajoPage() {
                         <button
                           onClick={() => confirmarReasignacion(ot.nro_ot)}
                           disabled={guardandoReasignacion}
-                          className="px-3 py-2 rounded-lg bg-[#1E3A5F] hover:bg-[#2E5C8A] disabled:opacity-60 text-white text-xs font-semibold transition"
+                          className="px-3 py-2 rounded-lg disabled:opacity-60 text-white text-xs font-semibold transition hover:opacity-90"
+                          style={{ background: 'linear-gradient(135deg, #7C3AED, #4C1D95)' }}
                         >
                           {guardandoReasignacion ? 'Guardando...' : 'Confirmar'}
                         </button>
                         <button
                           onClick={cerrarReasignar}
-                          className="p-2 rounded-lg text-gray-400 hover:bg-gray-100 transition"
+                          className="p-2 rounded-lg text-white/40 hover:bg-white/10 hover:text-white transition"
                         >
                           <X size={14} />
                         </button>
                         {errorReasignacion && (
-                          <p className="text-xs text-red-600 w-full">{errorReasignacion}</p>
+                          <p className="text-xs text-red-400 w-full">{errorReasignacion}</p>
                         )}
                       </div>
                     )}

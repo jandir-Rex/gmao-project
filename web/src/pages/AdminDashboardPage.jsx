@@ -16,10 +16,10 @@ import {
 } from 'lucide-react';
 
 const COLOR_ESTADO_MAQUINA = {
-  Operativo: { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-500' },
-  Malogrado: { bg: 'bg-red-50', text: 'text-red-700', dot: 'bg-red-500' },
-  'En Reparacion': { bg: 'bg-orange-50', text: 'text-orange-700', dot: 'bg-orange-500' },
-  'Fuera de Servicio': { bg: 'bg-gray-100', text: 'text-gray-600', dot: 'bg-gray-400' },
+  Operativo: { bg: 'bg-emerald-500/10', text: 'text-emerald-400', dot: 'bg-emerald-400' },
+  Malogrado: { bg: 'bg-red-500/10', text: 'text-red-400', dot: 'bg-red-400' },
+  'En Reparacion': { bg: 'bg-orange-500/10', text: 'text-orange-400', dot: 'bg-orange-400' },
+  'Fuera de Servicio': { bg: 'bg-white/10', text: 'text-gray-300', dot: 'bg-gray-400' },
 };
 
 export default function AdminDashboardPage() {
@@ -66,20 +66,33 @@ export default function AdminDashboardPage() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-gray-50">
-        <header className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+      <div
+        className="min-h-screen"
+        style={{
+          background: 'linear-gradient(160deg, #1A1030 0%, #0B0B14 45%, #000000 100%)',
+        }}
+      >
+        <header className="relative px-6 py-4 flex items-center justify-between border-b border-white/10">
+          <div
+            className="absolute bottom-0 left-0 w-full h-[2px]"
+            style={{ background: 'linear-gradient(to right, #7C3AED, #4C1D95, transparent)' }}
+          />
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#1E3A5F]/10 flex items-center justify-center">
-              <LayoutDashboard size={18} className="text-[#1E3A5F]" />
+            <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center">
+              <LayoutDashboard size={18} className="text-white" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-[#1E3A5F] leading-tight">Dashboard</h1>
-              <p className="text-xs text-gray-400">Hola, {sesion?.nombre}</p>
+              <h1 className="text-lg font-bold text-white leading-tight">Dashboard</h1>
+              <p className="text-xs text-white/40">Hola, {sesion?.nombre}</p>
             </div>
           </div>
           <button
             onClick={() => navigate('/ot')}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#C9A24B] hover:bg-[#B8923D] text-white text-sm font-semibold shadow-sm shadow-[#C9A24B]/30 transition"
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-white text-sm font-semibold shadow-sm transition hover:opacity-90"
+            style={{
+              background: 'linear-gradient(135deg, #7C3AED, #4C1D95)',
+              boxShadow: '0 2px 10px rgba(124,58,237,0.4)',
+            }}
           >
             <Plus size={16} />
             Nueva OT
@@ -88,8 +101,8 @@ export default function AdminDashboardPage() {
 
         <main className="p-6 max-w-6xl mx-auto">
           {cargando ? (
-            <div className="flex flex-col items-center justify-center py-20 gap-2 text-gray-400">
-              <Loader2 size={26} className="animate-spin text-[#1E3A5F]" />
+            <div className="flex flex-col items-center justify-center py-20 gap-2 text-white/40">
+              <Loader2 size={26} className="animate-spin text-white" />
               <span className="text-xs">Cargando panel...</span>
             </div>
           ) : (
@@ -126,44 +139,44 @@ export default function AdminDashboardPage() {
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm p-5">
+                <div className="lg:col-span-2 bg-white/5 border border-white/10 rounded-2xl p-5">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
-                      <ClipboardList size={17} className="text-[#1E3A5F]" />
-                      <h2 className="text-sm font-bold text-[#1E3A5F]">Últimas órdenes de trabajo</h2>
+                      <ClipboardList size={17} className="text-white" />
+                      <h2 className="text-sm font-bold text-white">Últimas órdenes de trabajo</h2>
                     </div>
                     <button
                       onClick={() => navigate('/ot')}
-                      className="flex items-center gap-1 text-xs text-[#1E3A5F] hover:underline font-medium"
+                      className="flex items-center gap-1 text-xs text-[#A78BFA] hover:underline font-medium"
                     >
                       Ver todas <ArrowRight size={12} />
                     </button>
                   </div>
 
                   {ultimasOt.length === 0 ? (
-                    <p className="text-xs text-gray-400 text-center py-8">No hay OT registradas todavía.</p>
+                    <p className="text-xs text-white/40 text-center py-8">No hay OT registradas todavía.</p>
                   ) : (
                     <div className="space-y-2">
                       {ultimasOt.map((ot) => {
                         const coloresEstado =
                           ot.estado === 'Pendiente'
-                            ? { bg: 'bg-blue-50', text: 'text-blue-700', dot: 'bg-blue-500' }
+                            ? { bg: 'bg-blue-500/10', text: 'text-blue-400', dot: 'bg-blue-400' }
                             : ot.estado === 'En Proceso'
-                            ? { bg: 'bg-orange-50', text: 'text-orange-700', dot: 'bg-orange-500' }
+                            ? { bg: 'bg-orange-500/10', text: 'text-orange-400', dot: 'bg-orange-400' }
                             : ot.estado === 'Completada'
-                            ? { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-500' }
-                            : { bg: 'bg-gray-50', text: 'text-gray-600', dot: 'bg-gray-400' };
+                            ? { bg: 'bg-emerald-500/10', text: 'text-emerald-400', dot: 'bg-emerald-400' }
+                            : { bg: 'bg-white/10', text: 'text-gray-300', dot: 'bg-gray-400' };
 
                         return (
                           <div
                             key={ot.nro_ot}
-                            className="flex items-center justify-between gap-3 p-3 rounded-xl hover:bg-gray-50 transition"
+                            className="flex items-center justify-between gap-3 p-3 rounded-xl hover:bg-white/5 transition"
                           >
                             <div className="flex items-center gap-3 min-w-0">
-                              <span className="text-xs font-bold text-gray-400 shrink-0">#{ot.nro_ot}</span>
+                              <span className="text-xs font-bold text-white/40 shrink-0">#{ot.nro_ot}</span>
                               <div className="min-w-0">
-                                <p className="text-sm font-medium text-gray-800 truncate">{ot.nombre_maquina}</p>
-                                <p className="text-xs text-gray-400 truncate">{ot.nombre_tecnico}</p>
+                                <p className="text-sm font-medium text-white truncate">{ot.nombre_maquina}</p>
+                                <p className="text-xs text-white/40 truncate">{ot.nombre_tecnico}</p>
                               </div>
                             </div>
                             <span
@@ -180,25 +193,25 @@ export default function AdminDashboardPage() {
                 </div>
 
                 <div className="space-y-6">
-                  <div className="bg-white rounded-2xl shadow-sm p-5">
+                  <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
                     <div className="flex items-center gap-2 mb-4">
-                      <Package size={17} className="text-[#1E3A5F]" />
-                      <h2 className="text-sm font-bold text-[#1E3A5F]">Estado de máquinas</h2>
+                      <Package size={17} className="text-white" />
+                      <h2 className="text-sm font-bold text-white">Estado de máquinas</h2>
                     </div>
 
                     {maquinas.length === 0 ? (
-                      <p className="text-xs text-gray-400 text-center py-4">Sin máquinas registradas.</p>
+                      <p className="text-xs text-white/40 text-center py-4">Sin máquinas registradas.</p>
                     ) : (
                       <div className="space-y-2.5">
                         {Object.entries(conteoPorEstadoMaquina).map(([estado, cantidad]) => {
                           const colores = COLOR_ESTADO_MAQUINA[estado] || {
-                            bg: 'bg-gray-50',
-                            text: 'text-gray-600',
+                            bg: 'bg-white/10',
+                            text: 'text-gray-300',
                             dot: 'bg-gray-400',
                           };
                           return (
                             <div key={estado} className="flex items-center justify-between">
-                              <span className="flex items-center gap-2 text-sm text-gray-600">
+                              <span className="flex items-center gap-2 text-sm text-white/70">
                                 <span className={`w-2 h-2 rounded-full ${colores.dot}`} />
                                 {estado}
                               </span>
@@ -212,12 +225,18 @@ export default function AdminDashboardPage() {
                     )}
                   </div>
 
-                  <div className="bg-[#1E3A5F] rounded-2xl shadow-sm p-5 text-white">
+                  <div
+                    className="rounded-2xl p-5 text-white border border-white/10"
+                    style={{ background: 'linear-gradient(160deg, #1A2B45, #0B1420)' }}
+                  >
                     <h2 className="text-sm font-bold mb-3">Accesos rápidos</h2>
                     <div className="space-y-2">
                       <button
                         onClick={() => navigate('/ot')}
-                        className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-medium transition"
+                        className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition hover:opacity-90"
+                        style={{
+                          background: 'linear-gradient(135deg, #7C3AED, #4C1D95)',
+                        }}
                       >
                         Gestionar OT <ArrowRight size={14} />
                       </button>
@@ -247,19 +266,22 @@ export default function AdminDashboardPage() {
 
 function TarjetaResumen({ icono: Icono, color, valor, etiqueta, onClick }) {
   const colores = {
-    blue: 'bg-blue-50 text-blue-600',
-    orange: 'bg-orange-50 text-orange-600',
-    emerald: 'bg-emerald-50 text-emerald-600',
-    red: 'bg-red-50 text-red-600',
+    blue: 'bg-blue-500/10 text-blue-400',
+    orange: 'bg-orange-500/10 text-orange-400',
+    emerald: 'bg-emerald-500/10 text-emerald-400',
+    red: 'bg-red-500/10 text-red-400',
   }[color];
 
   return (
-    <button onClick={onClick} className="bg-white rounded-2xl shadow-sm p-4 text-left hover:shadow-md transition">
+    <button
+      onClick={onClick}
+      className="bg-white/5 border border-white/10 rounded-2xl p-4 text-left hover:bg-white/10 transition"
+    >
       <div className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 ${colores}`}>
         <Icono size={17} />
       </div>
-      <p className="text-2xl font-bold text-gray-800">{valor}</p>
-      <p className="text-xs text-gray-400 mt-0.5">{etiqueta}</p>
+      <p className="text-2xl font-bold text-white">{valor}</p>
+      <p className="text-xs text-white/40 mt-0.5">{etiqueta}</p>
     </button>
   );
 }
