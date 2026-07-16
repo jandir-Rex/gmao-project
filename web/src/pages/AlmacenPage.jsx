@@ -13,11 +13,15 @@ import {
   ChevronUp,
   ChevronDown,
   ChevronsUpDown,
+  ChevronLeft,
+  ChevronRight,
   Loader2,
   Inbox,
   X,
   FileText,
 } from 'lucide-react';
+
+const FILAS_POR_PAGINA = 25;
 
 export default function AlmacenPage() {
   const [repuestos, setRepuestos] = useState([]);
@@ -28,6 +32,8 @@ export default function AlmacenPage() {
 
   const [ordenCampo, setOrdenCampo] = useState('descripcion');
   const [ordenAsc, setOrdenAsc] = useState(true);
+
+  const [paginaActual, setPaginaActual] = useState(1);
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [repuestoEditando, setRepuestoEditando] = useState(null);
@@ -42,6 +48,11 @@ export default function AlmacenPage() {
     cargarRepuestos();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [soloStockBajo]);
+
+  // Cada vez que cambia la busqueda, el filtro o el orden, volvemos a la pagina 1
+  useEffect(() => {
+    setPaginaActual(1);
+  }, [buscar, soloStockBajo, ordenCampo, ordenAsc]);
 
   async function cargarRepuestos() {
     setCargando(true);
@@ -153,6 +164,18 @@ export default function AlmacenPage() {
 
     return listaOrdenada;
   }, [repuestos, buscar, ordenCampo, ordenAsc]);
+
+  const totalPaginas = Math.max(1, Math.ceil(repuestosVisibles.length / FILAS_POR_PAGINA));
+
+  const repuestosPagina = useMemo(() => {
+    const inicio = (paginaActual - 1) * FILAS_POR_PAGINA;
+    return repuestosVisibles.slice(inicio, inicio + FILAS_POR_PAGINA);
+  }, [repuestosVisibles, paginaActual]);
+
+  function irAPagina(n) {
+    const pagina = Math.min(Math.max(1, n), totalPaginas);
+    setPaginaActual(pagina);
+  }
 
   function IconoOrden({ campo }) {
     if (ordenCampo !== campo) return <ChevronsUpDown size={13} className="text-white/25" />;
@@ -341,7 +364,7 @@ export default function AlmacenPage() {
                 )}
 
                 {!cargando &&
-                  repuestosVisibles.map((r) => {
+                  repuestosPagina.map((r) => {
                     const stockBajo = r.stock_actual <= r.stock_minimo;
                     return (
                       <tr key={r.id_repuesto} className="border-t border-white/10 hover:bg-white/5 transition">
@@ -382,6 +405,61 @@ export default function AlmacenPage() {
                   })}
               </tbody>
             </table>
+
+            {/* Paginacion */}
+            {!cargando && repuestosVisibles.length > 0 && (
+              <div className="flex items-center justify-between px-4 py-3 border-t border-white/10">
+                <p className="text-xs text-white/40">
+                  Página {paginaActual} de {totalPaginas}
+                  <span className="hidden sm:inline">
+                    {' '}
+                    · mostrando {repuestosPagina.length} de {repuestosVisibles.length}
+                  </span>
+                </p>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => irAPagina(paginaActual - 1)}
+                    disabled={paginaActual === 1}
+                    className="p-2 rounded-lg text-white/60 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent transition"
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+
+                  {generarNumerosPagina(paginaActual, totalPaginas).map((n, i) =>
+                    n === '...' ? (
+                      <span key={`dots-${i}`} className="px-2 text-white/30 text-sm">
+                        …
+                      </span>
+                    ) : (
+                      <button
+                        key={n}
+                        onClick={() => irAPagina(n)}
+                        className={`w-8 h-8 rounded-lg text-sm font-medium transition ${
+                          n === paginaActual
+                            ? 'text-white'
+                            : 'text-white/50 hover:bg-white/10 hover:text-white'
+                        }`}
+                        style={
+                          n === paginaActual
+                            ? { background: 'linear-gradient(135deg, #7C3AED, #4C1D95)' }
+                            : undefined
+                        }
+                      >
+                        {n}
+                      </button>
+                    )
+                  )}
+
+                  <button
+                    onClick={() => irAPagina(paginaActual + 1)}
+                    disabled={paginaActual === totalPaginas}
+                    className="p-2 rounded-lg text-white/60 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent transition"
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </main>
 
@@ -391,4 +469,26 @@ export default function AlmacenPage() {
       </div>
     </AppLayout>
   );
+}
+
+// Genera la lista de numeros de pagina a mostrar, con "..." cuando hay muchas paginas
+// Ej: pagina 1 de 20 -> [1, 2, 3, '...', 20]
+// Ej: pagina 10 de 20 -> [1, '...', 9, 10, 11, '...', 20]
+function generarNumerosPagina(actual, total) {
+  const rango = 1; // cuantas paginas mostrar a cada lado de la actual
+  const paginas = [];
+
+  for (let i = 1; i <= total; i++) {
+    const cercaDelInicio = i <= 2;
+    const cercaDelFinal = i > total - 2;
+    const cercaDeLaActual = Math.abs(i - actual) <= rango;
+
+    if (cercaDelInicio || cercaDelFinal || cercaDeLaActual) {
+      paginas.push(i);
+    } else if (paginas[paginas.length - 1] !== '...') {
+      paginas.push('...');
+    }
+  }
+
+  return paginas;
 }
