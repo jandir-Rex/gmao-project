@@ -7,6 +7,7 @@ import {
   History,
   LogOut,
   Settings,
+  Users,
 } from 'lucide-react';
 
 const ITEMS_MENU = [
@@ -14,6 +15,7 @@ const ITEMS_MENU = [
   { to: '/maquinas', icono: Settings, texto: 'Máquinas', roles: ['Administrador'] },
   { to: '/ot', icono: ClipboardList, texto: 'Órdenes de trabajo', roles: ['Administrador'] },
   { to: '/almacen', icono: Package, texto: 'Almacén', roles: ['Administrador', 'Almacenero'] },
+  { to: '/usuarios', icono: Users, texto: 'Usuarios', roles: ['Administrador'] },
   { to: '/historial', icono: History, texto: 'Historial', roles: ['Administrador'] },
 ];
 

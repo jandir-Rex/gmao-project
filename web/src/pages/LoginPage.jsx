@@ -26,6 +26,7 @@ export default function LoginPage() {
   const [robotListo, setRobotListo] = useState(false);
 
   const [glowPos, setGlowPos] = useState({ x: 50, y: 45 });
+  const [contenedorRect, setContenedorRect] = useState({ left: 0, top: 0, width: 0, height: 0 });
 
   const particulas = useMemo(() => {
     return Array.from({ length: 20 }).map((_, i) => ({
@@ -58,6 +59,7 @@ export default function LoginPage() {
     const x = ((e.clientX - rect.left) / rect.width) * 100;
     const y = ((e.clientY - rect.top) / rect.height) * 100;
     setGlowPos({ x, y });
+    setContenedorRect({ left: rect.left, top: rect.top, width: rect.width, height: rect.height });
   };
 
   const irARegistro = () => {
@@ -128,7 +130,15 @@ export default function LoginPage() {
           <Spline scene={SPLINE_SCENE_URL} onLoad={() => setRobotListo(true)} />
         </div>
 
-        <div className="absolute bottom-3 right-3 w-40 h-11 bg-[#1A1A1A] rounded-md z-10" />
+        <div
+          className="absolute bottom-3 right-3 w-40 h-11 rounded-md z-10 transition-[background] duration-200 ease-out"
+          style={{
+            backgroundImage: `radial-gradient(circle at ${glowPos.x}% ${glowPos.y}%, rgba(255,255,255,0.14) 0%, transparent 60%), linear-gradient(to right, #C4C4C4 0%, #6B6B6B 30%, #1A1A1A 70%, #000000 100%)`,
+            backgroundAttachment: 'fixed, fixed',
+            backgroundSize: `${contenedorRect.width}px ${contenedorRect.height}px, 100vw 100vh`,
+            backgroundPosition: `${contenedorRect.left}px ${contenedorRect.top}px, 0 0`,
+          }}
+        />
       </div>
 
       <div className="w-full md:w-[40%] flex items-center justify-center pl-14 pr-8 py-12 relative z-10">

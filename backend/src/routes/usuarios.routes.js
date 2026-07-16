@@ -1,7 +1,9 @@
 const express = require('express');
 const router = express.Router();
-const { listarUsuarios } = require('../controllers/usuarios.controller');
+const { listarUsuarios, crearUsuario, editarUsuario } = require('../controllers/usuarios.controller');
 
 router.get('/', listarUsuarios);
+router.post('/', crearUsuario);
+router.put('/:id', editarUsuario);
 
 module.exports = router;
