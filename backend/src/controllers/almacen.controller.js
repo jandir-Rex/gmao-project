@@ -341,6 +341,12 @@ async function registrarSalida(req, res) {
 // extrae fotos embebidas y hace upsert por (descripcion + marca + modelo).
 // "El último import gana": si el ítem ya existe, se actualiza con los
 // datos más recientes en vez de crear un duplicado.
+//
+// IMPORTANTE sobre stock_actual: el Excel representa el CONTEO GLOBAL
+// TOTAL del repuesto (no una entrada parcial), por lo tanto el stock
+// se REEMPLAZA, no se suma. Si una fila/hoja no trae una cantidad
+// numerica valida, NO se toca el stock_actual existente (se deja como
+// estaba) para evitar poner 0 por error y perder informacion real.
 // ============================================================
 async function importarExcel(req, res) {
   if (!req.file) {
@@ -357,7 +363,9 @@ async function importarExcel(req, res) {
 
   let filasProcesadas = 0;
   let filasConError = 0;
+  let filasSinCantidad = 0;
   const errores = [];
+  const advertencias = [];
 
   try {
     const workbook = new ExcelJS.Workbook();
@@ -384,6 +392,14 @@ async function importarExcel(req, res) {
 
       if (!colDescripcion) continue;
 
+      // Si la hoja entera no tiene columna de cantidad, avisamos una sola vez
+      // (en vez de repetir la misma advertencia por cada fila de la hoja)
+      if (!colCantidad) {
+        advertencias.push(
+          `Hoja "${worksheet.name}": no se detectó columna de cantidad. El stock existente de sus repuestos NO fue modificado.`
+        );
+      }
+
       // --- Mapear imágenes embebidas de esta hoja por fila ---
       const imagenesPorFila = {};
       const imagenes = worksheet.getImages ? worksheet.getImages() : [];
@@ -408,8 +424,17 @@ async function importarExcel(req, res) {
           const aplicacion = colAplicacion ? (row.getCell(colAplicacion).value || null) : null;
           const condicion = colCondicion ? (row.getCell(colCondicion).value || null) : null;
           const ficha_tecnica_url = colFicha ? (row.getCell(colFicha).value || null) : null;
-          const cantidadRaw = colCantidad ? row.getCell(colCantidad).value : 0;
-          const cantidad = typeof cantidadRaw === 'number' ? cantidadRaw : 0;
+
+          // --- Cantidad: solo se considera valida si la columna existe y la
+          // celda es realmente un numero. Si no, cantidadValida queda en false
+          // y NO se pisa el stock_actual que ya existia en la base de datos.
+          const cantidadRaw = colCantidad ? row.getCell(colCantidad).value : null;
+          const cantidadValida = typeof cantidadRaw === 'number';
+          const cantidad = cantidadValida ? cantidadRaw : null;
+
+          if (colCantidad && !cantidadValida) {
+            filasSinCantidad++;
+          }
 
           let ubicacion_fisica = null;
           if (colUbicacion) {
@@ -441,21 +466,25 @@ async function importarExcel(req, res) {
 
           if (existentes.length > 0) {
             const id_repuesto = existentes[0].id_repuesto;
+            // stock_actual = COALESCE(?, stock_actual): si cantidad es null
+            // (no valida), MySQL conserva el valor que ya tenia la fila.
             await pool.query(
               `UPDATE almacen SET
                 aplicacion = ?, ubicacion_fisica = ?, condicion = ?, ficha_tecnica_url = ?,
-                stock_actual = ?, foto_url = COALESCE(?, foto_url)
+                stock_actual = COALESCE(?, stock_actual), foto_url = COALESCE(?, foto_url)
                WHERE id_repuesto = ?`,
               [aplicacion, ubicacion_fisica, condicion, ficha_tecnica_url, cantidad, foto_url, id_repuesto]
             );
           } else {
+            // Repuesto nuevo: si no vino cantidad valida, se crea en 0
+            // (no hay stock previo que preservar) pero queda como advertencia.
             await pool.query(
               `INSERT INTO almacen
                 (descripcion, marca, modelo, aplicacion, ubicacion_fisica, condicion,
                  ficha_tecnica_url, unidad_medida, stock_actual, stock_minimo, foto_url)
                VALUES (?, ?, ?, ?, ?, ?, ?, 'Unidades', ?, 5, ?)`,
               [descripcionStr, marcaStr, modeloStr, aplicacion, ubicacion_fisica, condicion,
-                ficha_tecnica_url, cantidad, foto_url]
+                ficha_tecnica_url, cantidad ?? 0, foto_url]
             );
           }
 
@@ -474,11 +503,18 @@ async function importarExcel(req, res) {
       [req.file.originalname, filasProcesadas, filasConError, id_usuario]
     );
 
+    if (filasSinCantidad > 0) {
+      advertencias.push(
+        `${filasSinCantidad} fila(s) tenían columna de cantidad pero el valor no era numérico: su stock existente no fue modificado.`
+      );
+    }
+
     res.json({
       mensaje: 'Importación completada',
       filas_procesadas: filasProcesadas,
       filas_con_error: filasConError,
-      errores: errores.slice(0, 20) // no saturar la respuesta si hay muchos errores
+      errores: errores.slice(0, 20), // no saturar la respuesta si hay muchos errores
+      advertencias
     });
   } catch (error) {
     console.error(error);

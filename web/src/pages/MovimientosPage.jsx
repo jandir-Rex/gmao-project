@@ -105,22 +105,31 @@ export default function MovimientosPage() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-gray-50">
-        <header className="bg-white border-b border-gray-100 px-6 py-4">
-          <h1 className="text-lg font-bold text-[#1E3A5F] leading-tight">Movimientos de almacén</h1>
-          <p className="text-xs text-gray-400">Reporte de entradas y salidas</p>
+      <div
+        className="min-h-screen"
+        style={{
+          background: 'linear-gradient(160deg, #1A1030 0%, #0B0B14 45%, #000000 100%)',
+        }}
+      >
+        <header className="relative px-6 py-4 border-b border-white/10">
+          <div
+            className="absolute bottom-0 left-0 w-full h-[2px]"
+            style={{ background: 'linear-gradient(to right, #7C3AED, #4C1D95, transparent)' }}
+          />
+          <h1 className="text-lg font-bold text-white leading-tight">Movimientos de almacén</h1>
+          <p className="text-xs text-white/40">Reporte de entradas y salidas</p>
         </header>
 
         <main className="p-6 max-w-6xl mx-auto">
           <div className="flex flex-wrap items-center gap-3 mb-4">
             <div className="relative">
-              <Calendar size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+              <Calendar size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
               <input
                 type="date"
                 value={fecha}
                 disabled={verTodos}
                 onChange={(e) => setFecha(e.target.value)}
-                className="pl-9 pr-3 py-2.5 rounded-xl border border-gray-200 bg-white focus:border-[#1E3A5F] outline-none text-sm disabled:opacity-50"
+                className="pl-9 pr-3 py-2.5 rounded-xl border border-white/10 bg-white/5 text-white focus:border-[#7C3AED] outline-none text-sm disabled:opacity-40 [color-scheme:dark]"
               />
             </div>
 
@@ -128,9 +137,10 @@ export default function MovimientosPage() {
               onClick={() => setVerTodos((v) => !v)}
               className={`px-4 py-2.5 rounded-xl text-sm font-medium transition ${
                 verTodos
-                  ? 'bg-[#1E3A5F] text-white'
-                  : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-100'
+                  ? 'text-white'
+                  : 'bg-white/5 border border-white/10 text-white/70 hover:bg-white/10 hover:text-white'
               }`}
+              style={verTodos ? { background: 'linear-gradient(135deg, #7C3AED, #4C1D95)' } : undefined}
             >
               {verTodos ? 'Viendo historial completo' : 'Ver historial completo'}
             </button>
@@ -138,7 +148,11 @@ export default function MovimientosPage() {
             <button
               onClick={exportarPDF}
               disabled={cargando || movimientos.length === 0}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#C9A24B] hover:bg-[#B8923D] disabled:opacity-50 text-white text-sm font-semibold transition ml-auto"
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl disabled:opacity-40 text-white text-sm font-semibold transition ml-auto hover:opacity-90"
+              style={{
+                background: 'linear-gradient(135deg, #7C3AED, #4C1D95)',
+                boxShadow: '0 2px 10px rgba(124,58,237,0.4)',
+              }}
             >
               <Download size={15} />
               Exportar PDF
@@ -146,33 +160,33 @@ export default function MovimientosPage() {
           </div>
 
           <div className="grid grid-cols-3 gap-3 mb-4">
-            <div className="bg-white rounded-xl p-4 shadow-sm">
-              <p className="text-xs text-gray-400 mb-1">Total movimientos</p>
-              <p className="text-2xl font-bold text-[#1E3A5F]">{movimientos.length}</p>
+            <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+              <p className="text-xs text-white/40 mb-1">Total movimientos</p>
+              <p className="text-2xl font-bold text-white">{movimientos.length}</p>
             </div>
-            <div className="bg-white rounded-xl p-4 shadow-sm">
-              <p className="text-xs text-gray-400 mb-1 flex items-center gap-1">
-                <ArrowDownCircle size={12} className="text-emerald-600" /> Entradas
+            <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+              <p className="text-xs text-white/40 mb-1 flex items-center gap-1">
+                <ArrowDownCircle size={12} className="text-emerald-400" /> Entradas
               </p>
-              <p className="text-2xl font-bold text-emerald-600">{entradas.length}</p>
+              <p className="text-2xl font-bold text-emerald-400">{entradas.length}</p>
             </div>
-            <div className="bg-white rounded-xl p-4 shadow-sm">
-              <p className="text-xs text-gray-400 mb-1 flex items-center gap-1">
-                <ArrowUpCircle size={12} className="text-orange-600" /> Salidas
+            <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+              <p className="text-xs text-white/40 mb-1 flex items-center gap-1">
+                <ArrowUpCircle size={12} className="text-orange-400" /> Salidas
               </p>
-              <p className="text-2xl font-bold text-orange-600">{salidas.length}</p>
+              <p className="text-2xl font-bold text-orange-400">{salidas.length}</p>
             </div>
           </div>
 
           {error && (
-            <div className="bg-red-50 border border-red-100 text-red-700 text-sm rounded-xl p-3 mb-4">
+            <div className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3 mb-4">
               {error}
             </div>
           )}
 
-          <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+          <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide text-left">
+              <thead className="bg-white/5 text-white/40 text-xs uppercase tracking-wide text-left">
                 <tr>
                   <th className="px-4 py-3">Fecha / Hora</th>
                   <th className="px-4 py-3">Tipo</th>
@@ -185,9 +199,9 @@ export default function MovimientosPage() {
               <tbody>
                 {cargando && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-gray-400">
+                    <td colSpan={6} className="px-4 py-10 text-center text-white/40">
                       <div className="flex flex-col items-center gap-2">
-                        <Loader2 size={22} className="animate-spin text-[#1E3A5F]" />
+                        <Loader2 size={22} className="animate-spin text-white" />
                         <span className="text-xs">Cargando movimientos...</span>
                       </div>
                     </td>
@@ -196,9 +210,9 @@ export default function MovimientosPage() {
 
                 {!cargando && movimientos.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-gray-400">
+                    <td colSpan={6} className="px-4 py-10 text-center text-white/40">
                       <div className="flex flex-col items-center gap-2">
-                        <Inbox size={26} className="text-gray-300" />
+                        <Inbox size={26} className="text-white/20" />
                         <span className="text-xs">
                           {verTodos ? 'Sin movimientos registrados.' : `Sin movimientos el ${fecha}.`}
                         </span>
@@ -212,24 +226,24 @@ export default function MovimientosPage() {
                     const { fecha: f, hora } = formatearFechaHora(m.fecha);
                     const esEntrada = m.tipo_movimiento === 'Entrada';
                     return (
-                      <tr key={m.id_movimiento} className="border-t border-gray-100 hover:bg-gray-50/80">
-                        <td className="px-4 py-3 text-gray-600">
-                          {f} <span className="text-gray-400">· {hora}</span>
+                      <tr key={m.id_movimiento} className="border-t border-white/10 hover:bg-white/5">
+                        <td className="px-4 py-3 text-white/60">
+                          {f} <span className="text-white/30">· {hora}</span>
                         </td>
                         <td className="px-4 py-3">
                           <span
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                              esEntrada ? 'bg-emerald-50 text-emerald-700' : 'bg-orange-50 text-orange-700'
+                              esEntrada ? 'bg-emerald-500/10 text-emerald-400' : 'bg-orange-500/10 text-orange-400'
                             }`}
                           >
                             {esEntrada ? <ArrowDownCircle size={11} /> : <ArrowUpCircle size={11} />}
                             {m.tipo_movimiento}
                           </span>
                         </td>
-                        <td className="px-4 py-3 font-medium text-gray-800">{m.descripcion_repuesto}</td>
-                        <td className="px-4 py-3 text-right font-semibold text-gray-700">{m.cantidad}</td>
-                        <td className="px-4 py-3 text-gray-600">{m.nombre_usuario}</td>
-                        <td className="px-4 py-3 text-gray-500">
+                        <td className="px-4 py-3 font-medium text-white">{m.descripcion_repuesto}</td>
+                        <td className="px-4 py-3 text-right font-semibold text-white/80">{m.cantidad}</td>
+                        <td className="px-4 py-3 text-white/60">{m.nombre_usuario}</td>
+                        <td className="px-4 py-3 text-white/50">
                           {m.nro_ot ? `OT #${m.nro_ot}` : m.motivo || '—'}
                         </td>
                       </tr>
