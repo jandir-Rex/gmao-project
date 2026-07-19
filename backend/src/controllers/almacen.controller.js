@@ -3,16 +3,10 @@ const path = require('path');
 const fs = require('fs');
 const ExcelJS = require('exceljs');
 
-// ============================================================
-// Helpers
-// ============================================================
 function normalizar(str) {
   return (str || '').toString().trim().toLowerCase();
 }
 
-// Busca en las primeras filas cuál es la fila de encabezados real.
-// No asumimos que siempre es la fila 2: la hoja "cables" del Excel real
-// tiene el encabezado corrido varias filas hacia abajo.
 function encontrarFilaEncabezado(worksheet) {
   for (let i = 1; i <= 10; i++) {
     const row = worksheet.getRow(i);
@@ -26,8 +20,6 @@ function encontrarFilaEncabezado(worksheet) {
   return null;
 }
 
-// Construye un mapa { nombre_columna_normalizado: numero_columna }
-// a partir de la fila de encabezado detectada.
 function mapearColumnas(worksheet, filaEncabezado) {
   const mapa = {};
   const row = worksheet.getRow(filaEncabezado);
@@ -48,18 +40,26 @@ function buscarColumna(mapa, ...posibles) {
 }
 
 // ============================================================
-// GET /api/almacen?buscar=texto
+// GET /api/almacen?buscar=texto&esHerramienta=true
 // ============================================================
 async function listarAlmacen(req, res) {
   try {
-    const { buscar } = req.query;
+    const { buscar, esHerramienta } = req.query;
     let sql = 'SELECT * FROM almacen';
+    const condiciones = [];
     const params = [];
 
     if (buscar) {
-      sql += ' WHERE descripcion LIKE ? OR marca LIKE ? OR modelo LIKE ? OR ubicacion_fisica LIKE ?';
+      condiciones.push('(descripcion LIKE ? OR marca LIKE ? OR modelo LIKE ? OR ubicacion_fisica LIKE ?)');
       const like = `%${buscar}%`;
       params.push(like, like, like, like);
+    }
+    if (esHerramienta !== undefined) {
+      condiciones.push('es_herramienta = ?');
+      params.push(esHerramienta === 'true' || esHerramienta === '1' ? 1 : 0);
+    }
+    if (condiciones.length > 0) {
+      sql += ' WHERE ' + condiciones.join(' AND ');
     }
 
     sql += ' ORDER BY descripcion ASC';
@@ -84,6 +84,46 @@ async function bajoStock(req, res) {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Error al consultar stock bajo', detalle: error.message });
+  }
+}
+
+// ============================================================
+// GET /api/almacen/herramientas-resumen
+// Para cada item marcado como herramienta, calcula:
+//   disponibles = stock_actual (lo que hay fisicamente en el almacen ahora)
+//   prestadas   = suma de lo que sigue afuera en ot_repuestos sin devolver
+//   total       = disponibles + prestadas (el total real que existe, este
+//                 numero NO cambia al prestar/devolver, solo se mueve entre
+//                 las otras dos columnas)
+// ============================================================
+async function resumenHerramientas(req, res) {
+  try {
+    const [rows] = await pool.query(`
+      SELECT
+        a.id_repuesto,
+        a.descripcion,
+        a.unidad_medida,
+        a.stock_actual AS disponibles,
+        COALESCE(SUM(otr.cantidad_usada - otr.cantidad_devuelta), 0) AS prestadas
+      FROM almacen a
+      LEFT JOIN ot_repuestos otr
+        ON otr.id_repuesto = a.id_repuesto
+        AND otr.cantidad_usada > otr.cantidad_devuelta
+      WHERE a.es_herramienta = 1
+      GROUP BY a.id_repuesto, a.descripcion, a.unidad_medida, a.stock_actual
+      ORDER BY a.descripcion ASC
+    `);
+
+    const conTotal = rows.map((r) => ({
+      ...r,
+      prestadas: Number(r.prestadas),
+      total: r.disponibles + Number(r.prestadas),
+    }));
+
+    res.json(conTotal);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al consultar resumen de herramientas', detalle: error.message });
   }
 }
 
@@ -129,8 +169,6 @@ async function obtenerMovimientos(req, res) {
 
 // ============================================================
 // GET /api/almacen/movimientos?fecha=YYYY-MM-DD
-// Reporte general de TODOS los movimientos (no de un repuesto puntual).
-// Si no se manda fecha, trae el historial completo.
 // ============================================================
 async function listarMovimientosGeneral(req, res) {
   try {
@@ -162,8 +200,8 @@ async function crearAlmacen(req, res) {
   try {
     const {
       descripcion, marca, modelo, aplicacion, ubicacion_fisica,
-      condicion, ficha_tecnica_url, unidad_medida, stock_actual,
-      stock_minimo, foto_url
+      condicion, ficha_tecnica_url, unidad_medida, es_herramienta,
+      stock_actual, stock_minimo, foto_url
     } = req.body;
 
     if (!descripcion) {
@@ -173,12 +211,12 @@ async function crearAlmacen(req, res) {
     const [result] = await pool.query(
       `INSERT INTO almacen
         (descripcion, marca, modelo, aplicacion, ubicacion_fisica, condicion,
-         ficha_tecnica_url, unidad_medida, stock_actual, stock_minimo, foto_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         ficha_tecnica_url, unidad_medida, es_herramienta, stock_actual, stock_minimo, foto_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         descripcion, marca || null, modelo || null, aplicacion || null,
         ubicacion_fisica || null, condicion || null, ficha_tecnica_url || null,
-        unidad_medida || 'Unidades', stock_actual || 0, stock_minimo || 5,
+        unidad_medida || 'Unidades', es_herramienta ? 1 : 0, stock_actual || 0, stock_minimo || 5,
         foto_url || null
       ]
     );
@@ -198,20 +236,19 @@ async function editarAlmacen(req, res) {
     const { id } = req.params;
     const {
       descripcion, marca, modelo, aplicacion, ubicacion_fisica,
-      condicion, ficha_tecnica_url, unidad_medida, stock_minimo, foto_url
+      condicion, ficha_tecnica_url, unidad_medida, es_herramienta, stock_minimo, foto_url
     } = req.body;
 
-    // Nota: stock_actual NO se edita aquí a mano. Solo se mueve mediante
-    // /entrada, /salida o el cierre de una OT, para que el kardex sea confiable.
     const [result] = await pool.query(
       `UPDATE almacen SET
         descripcion = ?, marca = ?, modelo = ?, aplicacion = ?, ubicacion_fisica = ?,
-        condicion = ?, ficha_tecnica_url = ?, unidad_medida = ?, stock_minimo = ?, foto_url = ?
+        condicion = ?, ficha_tecnica_url = ?, unidad_medida = ?, es_herramienta = ?,
+        stock_minimo = ?, foto_url = ?
        WHERE id_repuesto = ?`,
       [
         descripcion, marca || null, modelo || null, aplicacion || null,
         ubicacion_fisica || null, condicion || null, ficha_tecnica_url || null,
-        unidad_medida || 'Unidades', stock_minimo || 5, foto_url || null, id
+        unidad_medida || 'Unidades', es_herramienta ? 1 : 0, stock_minimo || 5, foto_url || null, id
       ]
     );
 
@@ -227,8 +264,7 @@ async function editarAlmacen(req, res) {
 }
 
 // ============================================================
-// POST /api/almacen/:id/entrada  (compra externa / reabastecimiento)
-// body: { cantidad, id_usuario, motivo }
+// POST /api/almacen/:id/entrada
 // ============================================================
 async function registrarEntrada(req, res) {
   const conn = await pool.getConnection();
@@ -279,8 +315,7 @@ async function registrarEntrada(req, res) {
 }
 
 // ============================================================
-// POST /api/almacen/:id/salida  (ajuste manual / merma, fuera de una OT)
-// body: { cantidad, id_usuario, motivo }
+// POST /api/almacen/:id/salida
 // ============================================================
 async function registrarSalida(req, res) {
   const conn = await pool.getConnection();
@@ -337,16 +372,6 @@ async function registrarSalida(req, res) {
 
 // ============================================================
 // POST /api/almacen/importar
-// Recibe un .xlsx (campo 'archivo'), recorre TODAS las hojas,
-// extrae fotos embebidas y hace upsert por (descripcion + marca + modelo).
-// "El último import gana": si el ítem ya existe, se actualiza con los
-// datos más recientes en vez de crear un duplicado.
-//
-// IMPORTANTE sobre stock_actual: el Excel representa el CONTEO GLOBAL
-// TOTAL del repuesto (no una entrada parcial), por lo tanto el stock
-// se REEMPLAZA, no se suma. Si una fila/hoja no trae una cantidad
-// numerica valida, NO se toca el stock_actual existente (se deja como
-// estaba) para evitar poner 0 por error y perder informacion real.
 // ============================================================
 async function importarExcel(req, res) {
   if (!req.file) {
@@ -374,7 +399,6 @@ async function importarExcel(req, res) {
     for (const worksheet of workbook.worksheets) {
       const filaEncabezado = encontrarFilaEncabezado(worksheet);
       if (!filaEncabezado) {
-        // Hoja sin columna de descripción reconocible: se ignora (ej. hojas resumen)
         continue;
       }
 
@@ -387,26 +411,22 @@ async function importarExcel(req, res) {
       const colFicha = buscarColumna(mapa, 'ficha');
       const colUbicacion = buscarColumna(mapa, 'ubicaci');
       const colCondicion = buscarColumna(mapa, 'condici');
-      // El nivel suele estar en la columna inmediatamente a la derecha de "Ubicación"
       const colNivel = colUbicacion ? colUbicacion + 1 : null;
 
       if (!colDescripcion) continue;
 
-      // Si la hoja entera no tiene columna de cantidad, avisamos una sola vez
-      // (en vez de repetir la misma advertencia por cada fila de la hoja)
       if (!colCantidad) {
         advertencias.push(
           `Hoja "${worksheet.name}": no se detectó columna de cantidad. El stock existente de sus repuestos NO fue modificado.`
         );
       }
 
-      // --- Mapear imágenes embebidas de esta hoja por fila ---
       const imagenesPorFila = {};
       const imagenes = worksheet.getImages ? worksheet.getImages() : [];
       for (const img of imagenes) {
         const media = workbook.model.media.find((m) => m.index === img.imageId);
         if (!media) continue;
-        const filaImagen = Math.round(img.range.tl.row) + 1; // 0-indexed -> 1-indexed
+        const filaImagen = Math.round(img.range.tl.row) + 1;
         imagenesPorFila[filaImagen] = media;
       }
 
@@ -416,7 +436,7 @@ async function importarExcel(req, res) {
         const row = worksheet.getRow(r);
         const descripcion = row.getCell(colDescripcion).value;
 
-        if (!descripcion || typeof descripcion === 'object') continue; // fila vacía o celda con fórmula rara
+        if (!descripcion || typeof descripcion === 'object') continue;
 
         try {
           const marca = colMarca ? (row.getCell(colMarca).value || null) : null;
@@ -425,9 +445,6 @@ async function importarExcel(req, res) {
           const condicion = colCondicion ? (row.getCell(colCondicion).value || null) : null;
           const ficha_tecnica_url = colFicha ? (row.getCell(colFicha).value || null) : null;
 
-          // --- Cantidad: solo se considera valida si la columna existe y la
-          // celda es realmente un numero. Si no, cantidadValida queda en false
-          // y NO se pisa el stock_actual que ya existia en la base de datos.
           const cantidadRaw = colCantidad ? row.getCell(colCantidad).value : null;
           const cantidadValida = typeof cantidadRaw === 'number';
           const cantidad = cantidadValida ? cantidadRaw : null;
@@ -443,7 +460,6 @@ async function importarExcel(req, res) {
             ubicacion_fisica = [mueble, nivel].filter(Boolean).join(' - ') || null;
           }
 
-          // --- Guardar foto embebida (si existe para esta fila) ---
           let foto_url = null;
           const media = imagenesPorFila[r];
           if (media && media.buffer) {
@@ -457,7 +473,6 @@ async function importarExcel(req, res) {
           const marcaStr = marca ? marca.toString().trim() : null;
           const modeloStr = modelo ? modelo.toString().trim() : null;
 
-          // Upsert por (descripcion + marca + modelo): "el último import gana"
           const [existentes] = await pool.query(
             `SELECT id_repuesto FROM almacen
              WHERE descripcion = ? AND marca <=> ? AND modelo <=> ?`,
@@ -466,8 +481,6 @@ async function importarExcel(req, res) {
 
           if (existentes.length > 0) {
             const id_repuesto = existentes[0].id_repuesto;
-            // stock_actual = COALESCE(?, stock_actual): si cantidad es null
-            // (no valida), MySQL conserva el valor que ya tenia la fila.
             await pool.query(
               `UPDATE almacen SET
                 aplicacion = ?, ubicacion_fisica = ?, condicion = ?, ficha_tecnica_url = ?,
@@ -476,8 +489,6 @@ async function importarExcel(req, res) {
               [aplicacion, ubicacion_fisica, condicion, ficha_tecnica_url, cantidad, foto_url, id_repuesto]
             );
           } else {
-            // Repuesto nuevo: si no vino cantidad valida, se crea en 0
-            // (no hay stock previo que preservar) pero queda como advertencia.
             await pool.query(
               `INSERT INTO almacen
                 (descripcion, marca, modelo, aplicacion, ubicacion_fisica, condicion,
@@ -513,7 +524,7 @@ async function importarExcel(req, res) {
       mensaje: 'Importación completada',
       filas_procesadas: filasProcesadas,
       filas_con_error: filasConError,
-      errores: errores.slice(0, 20), // no saturar la respuesta si hay muchos errores
+      errores: errores.slice(0, 20),
       advertencias
     });
   } catch (error) {
@@ -524,9 +535,6 @@ async function importarExcel(req, res) {
 
 // ============================================================
 // POST /api/almacen/:id/reportar-falta
-// El tecnico reporta que no encontro stock fisico de un repuesto.
-// Queda registrado en el kardex (cantidad 0) para que el
-// Almacenero lo revise via GET /almacen/:id/movimientos
 // ============================================================
 async function reportarFalta(req, res) {
   try {
@@ -560,6 +568,7 @@ async function reportarFalta(req, res) {
 module.exports = {
   listarAlmacen,
   bajoStock,
+  resumenHerramientas,
   obtenerAlmacen,
   obtenerMovimientos,
   listarMovimientosGeneral,

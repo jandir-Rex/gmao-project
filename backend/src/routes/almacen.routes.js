@@ -5,6 +5,7 @@ const router = express.Router();
 const {
   listarAlmacen,
   bajoStock,
+  resumenHerramientas,
   obtenerAlmacen,
   obtenerMovimientos,
   listarMovimientosGeneral,
@@ -16,17 +17,15 @@ const {
   reportarFalta
 } = require('../controllers/almacen.controller');
 
-// Guardamos el Excel en memoria (no en disco) porque el controller lo lee
-// directamente con ExcelJS desde el buffer y solo escribe a disco las
-// fotos embebidas que va extrayendo fila por fila.
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 100 * 1024 * 1024 } // 100MB, los Excel reales pesan hasta ~70MB
+  limits: { fileSize: 100 * 1024 * 1024 }
 });
 
-// IMPORTANTE: '/bajo-stock', '/movimientos' e '/importar' van ANTES de '/:id',
+// IMPORTANTE: rutas especificas ANTES de '/:id',
 // si no Express interpreta esas palabras como si fueran un id.
 router.get('/bajo-stock', bajoStock);
+router.get('/herramientas-resumen', resumenHerramientas);
 router.get('/movimientos', listarMovimientosGeneral);
 router.post('/importar', upload.single('archivo'), importarExcel);
 

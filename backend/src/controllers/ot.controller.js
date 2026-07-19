@@ -234,6 +234,116 @@ async function completarOt(req, res) {
   }
 }
 
+async function listarHerramientasPendientes(req, res) {
+  try {
+    const [rows] = await pool.query(`
+      SELECT
+        otr.nro_ot, otr.id_repuesto, otr.cantidad_usada, otr.cantidad_devuelta,
+        (otr.cantidad_usada - otr.cantidad_devuelta) AS cantidad_pendiente,
+        a.descripcion AS descripcion_herramienta, a.unidad_medida,
+        ot.estado AS estado_ot, ot.fecha_inicio,
+        tec.id_usuario AS id_tecnico, tec.nombre AS nombre_tecnico,
+        m.nombre AS nombre_maquina
+      FROM ot_repuestos otr
+      JOIN almacen a ON a.id_repuesto = otr.id_repuesto
+      JOIN ot ON ot.nro_ot = otr.nro_ot
+      JOIN usuarios tec ON tec.id_usuario = ot.id_tecnico
+      JOIN maquinas m ON m.id_maquina = ot.id_maquina
+      WHERE a.es_herramienta = 1
+        AND otr.cantidad_usada > otr.cantidad_devuelta
+      ORDER BY ot.fecha_inicio ASC
+    `);
+    res.json(rows);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al listar herramientas pendientes', detalle: error.message });
+  }
+}
+
+async function registrarDevolucionHerramienta(req, res) {
+  const { id, id_repuesto } = req.params;
+  const { cantidad, id_usuario, condicion } = req.body;
+
+  if (!cantidad || cantidad <= 0) {
+    return res.status(400).json({ error: 'La cantidad debe ser mayor a 0' });
+  }
+  if (!id_usuario) {
+    return res.status(400).json({ error: 'id_usuario es obligatorio' });
+  }
+  if (!['Buena', 'Dañada', 'Perdida'].includes(condicion)) {
+    return res.status(400).json({ error: "condicion debe ser 'Buena', 'Dañada' o 'Perdida'" });
+  }
+
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+
+    const [otrRows] = await connection.query(
+      `SELECT otr.cantidad_usada, otr.cantidad_devuelta, a.es_herramienta
+       FROM ot_repuestos otr
+       JOIN almacen a ON a.id_repuesto = otr.id_repuesto
+       WHERE otr.nro_ot = ? AND otr.id_repuesto = ?
+       FOR UPDATE`,
+      [id, id_repuesto]
+    );
+
+    if (otrRows.length === 0) {
+      await connection.rollback();
+      connection.release();
+      return res.status(404).json({ error: 'Este repuesto no esta registrado en esta OT' });
+    }
+    if (!otrRows[0].es_herramienta) {
+      await connection.rollback();
+      connection.release();
+      return res.status(400).json({ error: 'Este item no esta marcado como herramienta' });
+    }
+
+    const pendiente = otrRows[0].cantidad_usada - otrRows[0].cantidad_devuelta;
+    if (cantidad > pendiente) {
+      await connection.rollback();
+      connection.release();
+      return res.status(400).json({ error: `Solo hay ${pendiente} unidad(es) pendiente(s) de devolucion` });
+    }
+
+    if (condicion === 'Buena') {
+      await connection.query(
+        'UPDATE almacen SET stock_actual = stock_actual + ? WHERE id_repuesto = ?',
+        [cantidad, id_repuesto]
+      );
+      await connection.query(
+        `INSERT INTO movimientos_almacen (id_repuesto, tipo_movimiento, cantidad, id_usuario, nro_ot, motivo)
+         VALUES (?, 'Entrada', ?, ?, ?, 'Devolucion de herramienta')`,
+        [id_repuesto, cantidad, id_usuario, id]
+      );
+    } else {
+      await connection.query(
+        `INSERT INTO movimientos_almacen (id_repuesto, tipo_movimiento, cantidad, id_usuario, nro_ot, motivo)
+         VALUES (?, 'Salida', 0, ?, ?, ?)`,
+        [id_repuesto, id_usuario, id, `Herramienta devuelta como '${condicion}', no regresa al stock`]
+      );
+    }
+
+    await connection.query(
+      `UPDATE ot_repuestos SET
+        cantidad_devuelta = cantidad_devuelta + ?,
+        fecha_devolucion = NOW(),
+        condicion_devolucion = ?,
+        id_usuario_devolucion = ?
+       WHERE nro_ot = ? AND id_repuesto = ?`,
+      [cantidad, condicion, id_usuario, id, id_repuesto]
+    );
+
+    await connection.commit();
+    connection.release();
+    res.json({ mensaje: `Devolucion registrada como '${condicion}'` });
+  } catch (error) {
+    await connection.rollback();
+    connection.release();
+    console.error(error);
+    res.status(500).json({ error: 'Error al registrar la devolucion', detalle: error.message });
+  }
+}
+
 module.exports = {
   agendaTecnico,
   obtenerOt,
@@ -243,4 +353,6 @@ module.exports = {
   reasignarOt,
   registrarRepuestos,
   completarOt,
+  listarHerramientasPendientes,
+  registrarDevolucionHerramienta,
 };

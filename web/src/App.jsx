@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from './pages/LoginPage';
 import AlmacenPage from './pages/AlmacenPage';
 import MovimientosPage from './pages/MovimientosPage';
+import HerramientasPendientesPage from './pages/HerramientasPendientesPage';
 import OrdenesTrabajoPage from './pages/OrdenesTrabajoPage';
 import MaquinasPage from './pages/MaquinasPage';
 import UsuariosPage from './pages/UsuariosPage';
@@ -64,6 +65,15 @@ function App() {
           element={
             <ProtectedRoute rolesPermitidos={['Almacenero', 'Administrador']}>
               <MovimientosPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/almacen/herramientas"
+          element={
+            <ProtectedRoute rolesPermitidos={['Almacenero', 'Administrador']}>
+              <HerramientasPendientesPage />
             </ProtectedRoute>
           }
         />

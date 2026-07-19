@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import api, { obtenerSesion } from '../services/api';
-import { Package, ArrowDownCircle, ArrowUpCircle, Lock } from 'lucide-react';
+import { Package, ArrowDownCircle, ArrowUpCircle, Lock, Wrench } from 'lucide-react';
 
 const UNIDADES = ['Unidades', 'Galones', 'Kg', 'Litros', 'Metros', 'Cajas', 'Pares'];
 
@@ -12,6 +12,7 @@ const VACIO = {
   ubicacion_fisica: '',
   condicion: '',
   unidad_medida: 'Unidades',
+  es_herramienta: false,
   stock_actual: 0,
   stock_minimo: 5,
 };
@@ -27,8 +28,7 @@ export default function RepuestoModal({ repuesto, onClose, onGuardado }) {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
 
-  // Panel de ajuste de stock (solo aplica en modo edicion)
-  const [panelStock, setPanelStock] = useState(null); // null | 'entrada' | 'salida'
+  const [panelStock, setPanelStock] = useState(null);
   const [cantidadAjuste, setCantidadAjuste] = useState('');
   const [motivoAjuste, setMotivoAjuste] = useState('');
   const [ajustando, setAjustando] = useState(false);
@@ -45,6 +45,7 @@ export default function RepuestoModal({ repuesto, onClose, onGuardado }) {
         ubicacion_fisica: repuesto.ubicacion_fisica ?? '',
         condicion: repuesto.condicion ?? '',
         unidad_medida: repuesto.unidad_medida ?? 'Unidades',
+        es_herramienta: Boolean(repuesto.es_herramienta),
         stock_actual: repuesto.stock_actual ?? 0,
         stock_minimo: repuesto.stock_minimo ?? 5,
       });
@@ -75,7 +76,6 @@ export default function RepuestoModal({ repuesto, onClose, onGuardado }) {
     setGuardando(true);
     try {
       if (esEdicion) {
-        // stock_actual no se manda: el backend lo ignora a proposito (ver /entrada, /salida)
         const { stock_actual, ...payload } = form;
         await api.put(`/almacen/${repuesto.id_repuesto}`, {
           ...payload,
@@ -151,7 +151,6 @@ export default function RepuestoModal({ repuesto, onClose, onGuardado }) {
           </button>
         </div>
 
-        {/* Panel de stock: solo en modo edicion */}
         {esEdicion && (
           <div className="px-6 pt-5">
             <div className="bg-[#1E3A5F]/[0.04] border border-[#1E3A5F]/10 rounded-xl p-4">
@@ -327,7 +326,6 @@ export default function RepuestoModal({ repuesto, onClose, onGuardado }) {
               </select>
             </div>
 
-            {/* Stock actual: editable solo al crear. Al editar es de solo lectura */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 {esEdicion ? 'Stock (ajustar arriba)' : 'Stock inicial'}
@@ -355,6 +353,28 @@ export default function RepuestoModal({ repuesto, onClose, onGuardado }) {
               />
             </div>
           </div>
+
+          <label
+            className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition ${
+              form.es_herramienta
+                ? 'bg-orange-50 border-orange-200'
+                : 'bg-gray-50 border-gray-200 hover:border-gray-300'
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={form.es_herramienta}
+              onChange={(e) => actualizarCampo('es_herramienta', e.target.checked)}
+              className="w-4 h-4 rounded accent-orange-600 cursor-pointer"
+            />
+            <Wrench size={16} className={form.es_herramienta ? 'text-orange-600' : 'text-gray-400'} />
+            <div>
+              <p className="text-sm font-medium text-gray-800">Es herramienta (se presta y devuelve)</p>
+              <p className="text-xs text-gray-500">
+                No se consume como un repuesto: se controla su devolución por cada OT
+              </p>
+            </div>
+          </label>
 
           {error && (
             <div className="bg-red-50 border border-red-100 text-red-700 text-sm rounded-xl p-3">

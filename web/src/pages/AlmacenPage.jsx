@@ -19,6 +19,7 @@ import {
   Inbox,
   X,
   FileText,
+  Wrench,
 } from 'lucide-react';
 
 const FILAS_POR_PAGINA = 25;
@@ -257,6 +258,14 @@ export default function AlmacenPage() {
             </button>
 
             <button
+              onClick={() => navigate('/almacen/herramientas')}
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white/70 text-sm font-medium hover:bg-white/10 hover:text-white transition"
+            >
+              <Wrench size={15} />
+              Herramientas
+            </button>
+
+            <button
               onClick={() => navigate('/almacen/movimientos')}
               className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white/70 text-sm font-medium hover:bg-white/10 hover:text-white transition"
             >
@@ -371,7 +380,11 @@ export default function AlmacenPage() {
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2.5">
                             <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
-                              <Package size={14} className="text-white" />
+                              {r.es_herramienta ? (
+                                <Wrench size={14} className="text-orange-400" />
+                              ) : (
+                                <Package size={14} className="text-white" />
+                              )}
                             </div>
                             <span className="font-medium text-white">{r.descripcion}</span>
                           </div>
@@ -472,10 +485,8 @@ export default function AlmacenPage() {
 }
 
 // Genera la lista de numeros de pagina a mostrar, con "..." cuando hay muchas paginas
-// Ej: pagina 1 de 20 -> [1, 2, 3, '...', 20]
-// Ej: pagina 10 de 20 -> [1, '...', 9, 10, 11, '...', 20]
 function generarNumerosPagina(actual, total) {
-  const rango = 1; // cuantas paginas mostrar a cada lado de la actual
+  const rango = 1;
   const paginas = [];
 
   for (let i = 1; i <= total; i++) {

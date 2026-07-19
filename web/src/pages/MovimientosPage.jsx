@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import api, { obtenerSesion } from '../services/api';
 import AppLayout from '../components/AppLayout';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { jsPDF } from 'jspdf';
+import { autoTable } from 'jspdf-autotable';
 import {
   Calendar,
   Download,
