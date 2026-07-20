@@ -143,7 +143,7 @@ export default function AlmacenPage() {
     let lista = repuestos;
     if (texto) {
       lista = repuestos.filter((r) => {
-        const campos = [r.descripcion, r.marca, r.modelo, r.ubicacion_fisica, r.aplicacion];
+        const campos = [r.codigo, r.descripcion, r.marca, r.modelo, r.ubicacion_fisica, r.aplicacion];
         return campos.some((c) => c && c.toLowerCase().includes(texto));
       });
     }
@@ -226,7 +226,7 @@ export default function AlmacenPage() {
                 type="text"
                 value={buscar}
                 onChange={(e) => setBuscar(e.target.value)}
-                placeholder="Buscar por descripción, marca, modelo o ubicación..."
+                placeholder="Buscar por código, descripción, marca, modelo o ubicación..."
                 className={`w-full pl-10 pr-9 py-2.5 rounded-xl border ${p.inputBorde} ${p.inputFondo} ${p.inputTexto} ${p.inputPlaceholder} focus:border-[#7C3AED] outline-none text-sm transition`}
               />
               {buscar && (
@@ -326,6 +326,7 @@ export default function AlmacenPage() {
             <table className="w-full text-sm">
               <thead className={`${p.tarjeta} ${p.textoTerciario} text-xs uppercase tracking-wide`}>
                 <tr>
+                  <EncabezadoOrdenable campo="codigo">Código</EncabezadoOrdenable>
                   <EncabezadoOrdenable campo="descripcion">Descripción</EncabezadoOrdenable>
                   <EncabezadoOrdenable campo="marca">Marca / Modelo</EncabezadoOrdenable>
                   <EncabezadoOrdenable campo="ubicacion_fisica">Ubicación</EncabezadoOrdenable>
@@ -341,7 +342,7 @@ export default function AlmacenPage() {
               <tbody>
                 {cargando && (
                   <tr>
-                    <td colSpan={6} className={`px-4 py-10 text-center ${p.textoTerciario}`}>
+                    <td colSpan={7} className={`px-4 py-10 text-center ${p.textoTerciario}`}>
                       <div className="flex flex-col items-center gap-2">
                         <Loader2 size={22} className={`animate-spin ${p.textoPrincipal}`} />
                         <span className="text-xs">Cargando repuestos...</span>
@@ -352,7 +353,7 @@ export default function AlmacenPage() {
 
                 {!cargando && repuestosVisibles.length === 0 && (
                   <tr>
-                    <td colSpan={6} className={`px-4 py-10 text-center ${p.textoTerciario}`}>
+                    <td colSpan={7} className={`px-4 py-10 text-center ${p.textoTerciario}`}>
                       <div className="flex flex-col items-center gap-2">
                         <Inbox size={26} className={p.textoTenue} />
                         <span className="text-xs">
@@ -368,6 +369,7 @@ export default function AlmacenPage() {
                     const stockBajo = r.stock_actual <= r.stock_minimo;
                     return (
                       <tr key={r.id_repuesto} className={`border-t ${p.borde} ${p.tarjetaHover} transition`}>
+                        <td className={`px-4 py-3 font-mono text-xs ${p.textoSecundario}`}>{r.codigo || '—'}</td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2.5">
                             <div className={`w-8 h-8 rounded-lg ${p.tarjeta} flex items-center justify-center shrink-0`}>

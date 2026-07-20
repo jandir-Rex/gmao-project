@@ -50,9 +50,9 @@ async function listarAlmacen(req, res) {
     const params = [];
 
     if (buscar) {
-      condiciones.push('(descripcion LIKE ? OR marca LIKE ? OR modelo LIKE ? OR ubicacion_fisica LIKE ?)');
+      condiciones.push('(codigo LIKE ? OR descripcion LIKE ? OR marca LIKE ? OR modelo LIKE ? OR ubicacion_fisica LIKE ?)');
       const like = `%${buscar}%`;
-      params.push(like, like, like, like);
+      params.push(like, like, like, like, like);
     }
     if (esHerramienta !== undefined) {
       condiciones.push('es_herramienta = ?');
@@ -89,12 +89,6 @@ async function bajoStock(req, res) {
 
 // ============================================================
 // GET /api/almacen/herramientas-resumen
-// Para cada item marcado como herramienta, calcula:
-//   disponibles = stock_actual (lo que hay fisicamente en el almacen ahora)
-//   prestadas   = suma de lo que sigue afuera en ot_repuestos sin devolver
-//   total       = disponibles + prestadas (el total real que existe, este
-//                 numero NO cambia al prestar/devolver, solo se mueve entre
-//                 las otras dos columnas)
 // ============================================================
 async function resumenHerramientas(req, res) {
   try {
@@ -199,7 +193,7 @@ async function listarMovimientosGeneral(req, res) {
 async function crearAlmacen(req, res) {
   try {
     const {
-      descripcion, marca, modelo, aplicacion, ubicacion_fisica,
+      codigo, descripcion, marca, modelo, aplicacion, ubicacion_fisica,
       condicion, ficha_tecnica_url, unidad_medida, es_herramienta,
       stock_actual, stock_minimo, foto_url
     } = req.body;
@@ -210,11 +204,11 @@ async function crearAlmacen(req, res) {
 
     const [result] = await pool.query(
       `INSERT INTO almacen
-        (descripcion, marca, modelo, aplicacion, ubicacion_fisica, condicion,
+        (codigo, descripcion, marca, modelo, aplicacion, ubicacion_fisica, condicion,
          ficha_tecnica_url, unidad_medida, es_herramienta, stock_actual, stock_minimo, foto_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        descripcion, marca || null, modelo || null, aplicacion || null,
+        codigo || null, descripcion, marca || null, modelo || null, aplicacion || null,
         ubicacion_fisica || null, condicion || null, ficha_tecnica_url || null,
         unidad_medida || 'Unidades', es_herramienta ? 1 : 0, stock_actual || 0, stock_minimo || 5,
         foto_url || null
@@ -235,18 +229,18 @@ async function editarAlmacen(req, res) {
   try {
     const { id } = req.params;
     const {
-      descripcion, marca, modelo, aplicacion, ubicacion_fisica,
+      codigo, descripcion, marca, modelo, aplicacion, ubicacion_fisica,
       condicion, ficha_tecnica_url, unidad_medida, es_herramienta, stock_minimo, foto_url
     } = req.body;
 
     const [result] = await pool.query(
       `UPDATE almacen SET
-        descripcion = ?, marca = ?, modelo = ?, aplicacion = ?, ubicacion_fisica = ?,
+        codigo = ?, descripcion = ?, marca = ?, modelo = ?, aplicacion = ?, ubicacion_fisica = ?,
         condicion = ?, ficha_tecnica_url = ?, unidad_medida = ?, es_herramienta = ?,
         stock_minimo = ?, foto_url = ?
        WHERE id_repuesto = ?`,
       [
-        descripcion, marca || null, modelo || null, aplicacion || null,
+        codigo || null, descripcion, marca || null, modelo || null, aplicacion || null,
         ubicacion_fisica || null, condicion || null, ficha_tecnica_url || null,
         unidad_medida || 'Unidades', es_herramienta ? 1 : 0, stock_minimo || 5, foto_url || null, id
       ]
@@ -404,6 +398,7 @@ async function importarExcel(req, res) {
 
       const mapa = mapearColumnas(worksheet, filaEncabezado);
       const colDescripcion = buscarColumna(mapa, 'descrip', 'desrip');
+      const colCodigo = buscarColumna(mapa, 'codigo', 'código');
       const colCantidad = buscarColumna(mapa, 'cantidad');
       const colAplicacion = buscarColumna(mapa, 'aplicaci');
       const colMarca = buscarColumna(mapa, 'marca');
@@ -439,6 +434,7 @@ async function importarExcel(req, res) {
         if (!descripcion || typeof descripcion === 'object') continue;
 
         try {
+          const codigo = colCodigo ? row.getCell(colCodigo).value : null;
           const marca = colMarca ? (row.getCell(colMarca).value || null) : null;
           const modelo = colModelo ? (row.getCell(colModelo).value || null) : null;
           const aplicacion = colAplicacion ? (row.getCell(colAplicacion).value || null) : null;
@@ -469,6 +465,7 @@ async function importarExcel(req, res) {
             foto_url = `/uploads/almacen/${nombreArchivo}`;
           }
 
+          const codigoStr = codigo ? codigo.toString().trim() : null;
           const descripcionStr = descripcion.toString().trim();
           const marcaStr = marca ? marca.toString().trim() : null;
           const modeloStr = modelo ? modelo.toString().trim() : null;
@@ -483,18 +480,19 @@ async function importarExcel(req, res) {
             const id_repuesto = existentes[0].id_repuesto;
             await pool.query(
               `UPDATE almacen SET
+                codigo = COALESCE(?, codigo),
                 aplicacion = ?, ubicacion_fisica = ?, condicion = ?, ficha_tecnica_url = ?,
                 stock_actual = COALESCE(?, stock_actual), foto_url = COALESCE(?, foto_url)
                WHERE id_repuesto = ?`,
-              [aplicacion, ubicacion_fisica, condicion, ficha_tecnica_url, cantidad, foto_url, id_repuesto]
+              [codigoStr, aplicacion, ubicacion_fisica, condicion, ficha_tecnica_url, cantidad, foto_url, id_repuesto]
             );
           } else {
             await pool.query(
               `INSERT INTO almacen
-                (descripcion, marca, modelo, aplicacion, ubicacion_fisica, condicion,
+                (codigo, descripcion, marca, modelo, aplicacion, ubicacion_fisica, condicion,
                  ficha_tecnica_url, unidad_medida, stock_actual, stock_minimo, foto_url)
-               VALUES (?, ?, ?, ?, ?, ?, ?, 'Unidades', ?, 5, ?)`,
-              [descripcionStr, marcaStr, modeloStr, aplicacion, ubicacion_fisica, condicion,
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Unidades', ?, 5, ?)`,
+              [codigoStr, descripcionStr, marcaStr, modeloStr, aplicacion, ubicacion_fisica, condicion,
                 ficha_tecnica_url, cantidad ?? 0, foto_url]
             );
           }

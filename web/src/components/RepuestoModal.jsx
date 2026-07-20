@@ -6,6 +6,7 @@ import { Package, ArrowDownCircle, ArrowUpCircle, Lock, Wrench, X } from 'lucide
 const UNIDADES = ['Unidades', 'Galones', 'Kg', 'Litros', 'Metros', 'Cajas', 'Pares'];
 
 const VACIO = {
+  codigo: '',
   descripcion: '',
   marca: '',
   modelo: '',
@@ -41,6 +42,7 @@ export default function RepuestoModal({ repuesto, onClose, onGuardado }) {
   useEffect(() => {
     if (repuesto) {
       setForm({
+        codigo: repuesto.codigo ?? '',
         descripcion: repuesto.descripcion ?? '',
         marca: repuesto.marca ?? '',
         modelo: repuesto.modelo ?? '',
@@ -245,6 +247,17 @@ export default function RepuestoModal({ repuesto, onClose, onGuardado }) {
         )}
 
         <form onSubmit={manejarSubmit} className="px-6 py-5 space-y-4">
+          <div>
+            <label className={`block text-sm font-medium ${p.textoSecundario} mb-1`}>Código</label>
+            <input
+              type="text"
+              value={form.codigo}
+              onChange={(e) => actualizarCampo('codigo', e.target.value)}
+              placeholder="Ej: RP-0245"
+              className={`${campoBase} font-mono`}
+            />
+          </div>
+
           <div>
             <label className={`block text-sm font-medium ${p.textoSecundario} mb-1`}>
               Descripción <span className="text-red-500">*</span>
