@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api, { obtenerSesion } from '../services/api';
 import AppLayout from '../components/AppLayout';
 import {
@@ -10,6 +11,7 @@ import {
   X,
   Package,
   ArrowUpRight,
+  ArrowLeft,
 } from 'lucide-react';
 
 function diasDesde(fechaIso) {
@@ -28,6 +30,7 @@ const CONDICIONES = [
 
 export default function HerramientasPendientesPage() {
   const sesion = obtenerSesion();
+  const navigate = useNavigate();
   const [pendientes, setPendientes] = useState([]);
   const [resumen, setResumen] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -117,6 +120,12 @@ export default function HerramientasPendientesPage() {
             style={{ background: 'linear-gradient(to right, #7C3AED, #4C1D95, transparent)' }}
           />
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate('/almacen')}
+              className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:bg-white/10 hover:text-white transition shrink-0"
+            >
+              <ArrowLeft size={16} />
+            </button>
             <div className="w-9 h-9 rounded-xl bg-orange-500/10 flex items-center justify-center">
               <Wrench size={18} className="text-orange-400" />
             </div>

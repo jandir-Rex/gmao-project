@@ -43,7 +43,9 @@ export default function OrdenesTrabajoPage() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
 
-  const [modalCrearAbierto, setModalCrearAbierto] = useState(false);
+  // Antes controlaba un modal overlay. Ahora controla qué vista se
+  // renderiza DENTRO de AppLayout: la lista, o el formulario de creación.
+  const [vistaCrearActiva, setVistaCrearActiva] = useState(false);
 
   const [reasignandoId, setReasignandoId] = useState(null);
   const [nuevoTecnico, setNuevoTecnico] = useState('');
@@ -75,7 +77,7 @@ export default function OrdenesTrabajoPage() {
       const { data } = await api.get('/usuarios', { params: { rol: 'Tecnico' } });
       setTecnicos(data);
     } catch {
-      // silencioso: si falla, el modal de crear igual avisa que no hay tecnicos
+      // silencioso: si falla, el formulario de crear igual avisa que no hay tecnicos
     }
   }
 
@@ -114,6 +116,23 @@ export default function OrdenesTrabajoPage() {
     };
   }, [ordenes]);
 
+  // --- Vista: formulario de creación (reemplaza la lista, sidebar se mantiene) ---
+  if (vistaCrearActiva) {
+    return (
+      <AppLayout>
+        <CrearOtModal
+          tecnicos={tecnicos}
+          onClose={() => setVistaCrearActiva(false)}
+          onCreada={() => {
+            setVistaCrearActiva(false);
+            cargarOrdenes();
+          }}
+        />
+      </AppLayout>
+    );
+  }
+
+  // --- Vista: lista de OT ---
   return (
     <AppLayout>
       <div
@@ -137,7 +156,7 @@ export default function OrdenesTrabajoPage() {
             </div>
           </div>
           <button
-            onClick={() => setModalCrearAbierto(true)}
+            onClick={() => setVistaCrearActiva(true)}
             className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-white text-sm font-semibold shadow-sm transition hover:opacity-90"
             style={{
               background: 'linear-gradient(135deg, #7C3AED, #4C1D95)',
@@ -301,17 +320,6 @@ export default function OrdenesTrabajoPage() {
           )}
         </main>
       </div>
-
-      {modalCrearAbierto && (
-        <CrearOtModal
-          tecnicos={tecnicos}
-          onClose={() => setModalCrearAbierto(false)}
-          onCreada={() => {
-            setModalCrearAbierto(false);
-            cargarOrdenes();
-          }}
-        />
-      )}
     </AppLayout>
   );
 }

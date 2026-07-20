@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api, { obtenerSesion } from '../services/api';
 import AppLayout from '../components/AppLayout';
 import { jsPDF } from 'jspdf';
@@ -10,6 +11,7 @@ import {
   ArrowUpCircle,
   Loader2,
   Inbox,
+  ArrowLeft,
 } from 'lucide-react';
 
 function formatearFechaHora(fechaIso) {
@@ -35,6 +37,7 @@ export default function MovimientosPage() {
   const [error, setError] = useState(null);
 
   const sesion = obtenerSesion();
+  const navigate = useNavigate();
 
   useEffect(() => {
     cargarMovimientos();
@@ -116,8 +119,18 @@ export default function MovimientosPage() {
             className="absolute bottom-0 left-0 w-full h-[2px]"
             style={{ background: 'linear-gradient(to right, #7C3AED, #4C1D95, transparent)' }}
           />
-          <h1 className="text-lg font-bold text-white leading-tight">Movimientos de almacén</h1>
-          <p className="text-xs text-white/40">Reporte de entradas y salidas</p>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate('/almacen')}
+              className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-white/60 hover:bg-white/10 hover:text-white transition shrink-0"
+            >
+              <ArrowLeft size={16} />
+            </button>
+            <div>
+              <h1 className="text-lg font-bold text-white leading-tight">Movimientos de almacén</h1>
+              <p className="text-xs text-white/40">Reporte de entradas y salidas</p>
+            </div>
+          </div>
         </header>
 
         <main className="p-6 max-w-6xl mx-auto">
