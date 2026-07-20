@@ -7,6 +7,7 @@ import OrdenesTrabajoPage from './pages/OrdenesTrabajoPage';
 import MaquinasPage from './pages/MaquinasPage';
 import UsuariosPage from './pages/UsuariosPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
+import AmbientesPage from './pages/AmbientesPage';
 import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
@@ -20,6 +21,15 @@ function App() {
           element={
             <ProtectedRoute rolesPermitidos={['Administrador']}>
               <AdminDashboardPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/ambientes"
+          element={
+            <ProtectedRoute rolesPermitidos={['Administrador']}>
+              <AmbientesPage />
             </ProtectedRoute>
           }
         />
