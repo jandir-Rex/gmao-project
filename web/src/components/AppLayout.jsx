@@ -33,7 +33,7 @@ export default function AppLayout({ children }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="min-h-screen flex">
       {/* Sidebar */}
       <aside
         className="w-64 text-white flex flex-col shrink-0 relative overflow-hidden"
@@ -96,7 +96,7 @@ export default function AppLayout({ children }) {
       </aside>
 
       {/* Contenido */}
-      <div className="flex-1 min-w-0">{children}</div>
+      <div className="flex-1 min-w-0 min-h-screen">{children}</div>
     </div>
   );
 }
