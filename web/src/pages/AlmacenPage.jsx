@@ -3,6 +3,7 @@ import api from '../services/api';
 import { useNavigate } from 'react-router-dom';
 import AppLayout from '../components/AppLayout';
 import RepuestoModal from '../components/RepuestoModal';
+import { usePaleta } from '../context/paleta';
 import {
   Search,
   AlertTriangle,
@@ -25,6 +26,7 @@ import {
 const FILAS_POR_PAGINA = 25;
 
 export default function AlmacenPage() {
+  const p = usePaleta();
   const [repuestos, setRepuestos] = useState([]);
   const [buscar, setBuscar] = useState('');
   const [soloStockBajo, setSoloStockBajo] = useState(false);
@@ -179,7 +181,7 @@ export default function AlmacenPage() {
   }
 
   function IconoOrden({ campo }) {
-    if (ordenCampo !== campo) return <ChevronsUpDown size={13} className="text-white/25" />;
+    if (ordenCampo !== campo) return <ChevronsUpDown size={13} className={p.textoTenue} />;
     return ordenAsc ? (
       <ChevronUp size={13} className="text-[#A78BFA]" />
     ) : (
@@ -191,7 +193,7 @@ export default function AlmacenPage() {
     return (
       <th
         onClick={() => cambiarOrden(campo)}
-        className={`px-4 py-3 cursor-pointer select-none hover:text-white transition ${
+        className={`px-4 py-3 cursor-pointer select-none ${p.hoverTexto} transition ${
           alinear === 'right' ? 'text-right' : 'text-left'
         }`}
       >
@@ -205,40 +207,32 @@ export default function AlmacenPage() {
 
   return (
     <AppLayout>
-      <div
-        className="min-h-screen"
-        style={{
-          background: 'linear-gradient(160deg, #1A1030 0%, #0B0B14 45%, #000000 100%)',
-        }}
-      >
-        <header className="relative px-6 py-4 flex items-center justify-between border-b border-white/10">
-          <div
-            className="absolute bottom-0 left-0 w-full h-[2px]"
-            style={{ background: 'linear-gradient(to right, #7C3AED, #4C1D95, transparent)' }}
-          />
+      <div className="min-h-screen" style={{ background: p.fondoPagina }}>
+        <header className={`relative px-6 py-4 flex items-center justify-between border-b ${p.borde}`}>
+          <div className="absolute bottom-0 left-0 w-full h-[2px]" style={{ background: p.lineaAcento }} />
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center">
-              <Package size={18} className="text-white" />
+            <div className={`w-9 h-9 rounded-xl ${p.tarjeta} flex items-center justify-center`}>
+              <Package size={18} className={p.textoPrincipal} />
             </div>
-            <h1 className="text-lg font-bold text-white leading-tight">Almacén</h1>
+            <h1 className={`text-lg font-bold ${p.textoPrincipal} leading-tight`}>Almacén</h1>
           </div>
         </header>
 
         <main className="p-6 max-w-6xl mx-auto">
           <div className="flex flex-wrap items-center gap-3 mb-4">
             <div className="relative flex-1 min-w-[260px]">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40" />
+              <Search size={16} className={`absolute left-3.5 top-1/2 -translate-y-1/2 ${p.textoTerciario}`} />
               <input
                 type="text"
                 value={buscar}
                 onChange={(e) => setBuscar(e.target.value)}
                 placeholder="Buscar por descripción, marca, modelo o ubicación..."
-                className="w-full pl-10 pr-9 py-2.5 rounded-xl border border-white/10 bg-white/5 text-white placeholder:text-white/30 focus:border-[#7C3AED] outline-none text-sm transition"
+                className={`w-full pl-10 pr-9 py-2.5 rounded-xl border ${p.inputBorde} ${p.inputFondo} ${p.inputTexto} ${p.inputPlaceholder} focus:border-[#7C3AED] outline-none text-sm transition`}
               />
               {buscar && (
                 <button
                   onClick={() => setBuscar('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white"
+                  className={`absolute right-3 top-1/2 -translate-y-1/2 ${p.textoTerciario} ${p.hoverTexto}`}
                 >
                   <X size={15} />
                 </button>
@@ -250,7 +244,7 @@ export default function AlmacenPage() {
               className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition ${
                 soloStockBajo
                   ? 'bg-red-500 text-white shadow-sm shadow-red-900/40'
-                  : 'bg-white/5 border border-white/10 text-white/70 hover:bg-white/10 hover:text-white'
+                  : `${p.tarjeta} border ${p.borde} ${p.textoSecundario} ${p.hoverFondo} ${p.hoverTexto}`
               }`}
             >
               <AlertTriangle size={15} />
@@ -259,7 +253,7 @@ export default function AlmacenPage() {
 
             <button
               onClick={() => navigate('/almacen/herramientas')}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white/70 text-sm font-medium hover:bg-white/10 hover:text-white transition"
+              className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl ${p.tarjeta} border ${p.borde} ${p.textoSecundario} text-sm font-medium ${p.hoverFondo} ${p.hoverTexto} transition`}
             >
               <Wrench size={15} />
               Herramientas
@@ -267,7 +261,7 @@ export default function AlmacenPage() {
 
             <button
               onClick={() => navigate('/almacen/movimientos')}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white/70 text-sm font-medium hover:bg-white/10 hover:text-white transition"
+              className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl ${p.tarjeta} border ${p.borde} ${p.textoSecundario} text-sm font-medium ${p.hoverFondo} ${p.hoverTexto} transition`}
             >
               <FileText size={15} />
               Movimientos
@@ -276,7 +270,7 @@ export default function AlmacenPage() {
             <button
               onClick={abrirSelectorArchivo}
               disabled={importando}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white/70 text-sm font-medium hover:bg-white/10 hover:text-white disabled:opacity-60 transition"
+              className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl ${p.tarjeta} border ${p.borde} ${p.textoSecundario} text-sm font-medium ${p.hoverFondo} ${p.hoverTexto} disabled:opacity-60 transition`}
             >
               {importando ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
               {importando ? 'Importando...' : 'Importar Excel'}
@@ -292,10 +286,7 @@ export default function AlmacenPage() {
             <button
               onClick={abrirCrear}
               className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-white text-sm font-semibold shadow-sm transition hover:opacity-90"
-              style={{
-                background: 'linear-gradient(135deg, #7C3AED, #4C1D95)',
-                boxShadow: '0 2px 10px rgba(124,58,237,0.4)',
-              }}
+              style={{ background: p.botonPrimario, boxShadow: p.sombraBotonPrimario }}
             >
               <Plus size={16} />
               Nuevo repuesto
@@ -303,7 +294,7 @@ export default function AlmacenPage() {
           </div>
 
           {!cargando && (
-            <p className="text-xs text-white/40 mb-3">
+            <p className={`text-xs ${p.textoTerciario} mb-3`}>
               {repuestosVisibles.length} repuesto{repuestosVisibles.length === 1 ? '' : 's'}
               {buscar && ` · filtrado por "${buscar}"`}
             </p>
@@ -313,8 +304,8 @@ export default function AlmacenPage() {
             <div
               className={`text-sm rounded-xl p-3 mb-4 border ${
                 resultadoImport.ok
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                  : 'bg-red-500/10 border-red-500/30 text-red-300'
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-500'
+                  : 'bg-red-500/10 border-red-500/30 text-red-400'
               }`}
             >
               {resultadoImport.ok
@@ -326,14 +317,14 @@ export default function AlmacenPage() {
           )}
 
           {error && (
-            <div className="bg-red-500/10 border border-red-500/30 text-red-300 text-sm rounded-xl p-3 mb-4">
+            <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-xl p-3 mb-4">
               {error}
             </div>
           )}
 
-          <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden">
+          <div className={`${p.tarjeta} border ${p.borde} rounded-2xl overflow-hidden`}>
             <table className="w-full text-sm">
-              <thead className="bg-white/5 text-white/40 text-xs uppercase tracking-wide">
+              <thead className={`${p.tarjeta} ${p.textoTerciario} text-xs uppercase tracking-wide`}>
                 <tr>
                   <EncabezadoOrdenable campo="descripcion">Descripción</EncabezadoOrdenable>
                   <EncabezadoOrdenable campo="marca">Marca / Modelo</EncabezadoOrdenable>
@@ -350,9 +341,9 @@ export default function AlmacenPage() {
               <tbody>
                 {cargando && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-white/40">
+                    <td colSpan={6} className={`px-4 py-10 text-center ${p.textoTerciario}`}>
                       <div className="flex flex-col items-center gap-2">
-                        <Loader2 size={22} className="animate-spin text-white" />
+                        <Loader2 size={22} className={`animate-spin ${p.textoPrincipal}`} />
                         <span className="text-xs">Cargando repuestos...</span>
                       </div>
                     </td>
@@ -361,9 +352,9 @@ export default function AlmacenPage() {
 
                 {!cargando && repuestosVisibles.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-10 text-center text-white/40">
+                    <td colSpan={6} className={`px-4 py-10 text-center ${p.textoTerciario}`}>
                       <div className="flex flex-col items-center gap-2">
-                        <Inbox size={26} className="text-white/20" />
+                        <Inbox size={26} className={p.textoTenue} />
                         <span className="text-xs">
                           {buscar ? `Sin resultados para "${buscar}"` : 'No hay repuestos para mostrar.'}
                         </span>
@@ -376,38 +367,38 @@ export default function AlmacenPage() {
                   repuestosPagina.map((r) => {
                     const stockBajo = r.stock_actual <= r.stock_minimo;
                     return (
-                      <tr key={r.id_repuesto} className="border-t border-white/10 hover:bg-white/5 transition">
+                      <tr key={r.id_repuesto} className={`border-t ${p.borde} ${p.tarjetaHover} transition`}>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                            <div className={`w-8 h-8 rounded-lg ${p.tarjeta} flex items-center justify-center shrink-0`}>
                               {r.es_herramienta ? (
-                                <Wrench size={14} className="text-orange-400" />
+                                <Wrench size={14} className="text-orange-500" />
                               ) : (
-                                <Package size={14} className="text-white" />
+                                <Package size={14} className={p.textoPrincipal} />
                               )}
                             </div>
-                            <span className="font-medium text-white">{r.descripcion}</span>
+                            <span className={`font-medium ${p.textoPrincipal}`}>{r.descripcion}</span>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-white/50">
+                        <td className={`px-4 py-3 ${p.textoSecundario}`}>
                           {[r.marca, r.modelo].filter(Boolean).join(' / ') || '—'}
                         </td>
-                        <td className="px-4 py-3 text-white/50">{r.ubicacion_fisica || '—'}</td>
+                        <td className={`px-4 py-3 ${p.textoSecundario}`}>{r.ubicacion_fisica || '—'}</td>
                         <td className="px-4 py-3 text-right">
                           <span
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                              stockBajo ? 'bg-red-500/10 text-red-400' : 'bg-emerald-500/10 text-emerald-400'
+                              stockBajo ? 'bg-red-500/10 text-red-500' : 'bg-emerald-500/10 text-emerald-500'
                             }`}
                           >
                             {stockBajo && <AlertTriangle size={11} />}
                             {r.stock_actual} {r.unidad_medida}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right text-white/40">{r.stock_minimo}</td>
+                        <td className={`px-4 py-3 text-right ${p.textoTerciario}`}>{r.stock_minimo}</td>
                         <td className="px-4 py-3 text-right">
                           <button
                             onClick={() => abrirEditar(r)}
-                            className="inline-flex items-center gap-1 text-[#A78BFA] hover:underline text-sm font-medium"
+                            className="inline-flex items-center gap-1 text-[#7C3AED] hover:underline text-sm font-medium"
                           >
                             <Pencil size={13} />
                             Editar
@@ -421,8 +412,8 @@ export default function AlmacenPage() {
 
             {/* Paginacion */}
             {!cargando && repuestosVisibles.length > 0 && (
-              <div className="flex items-center justify-between px-4 py-3 border-t border-white/10">
-                <p className="text-xs text-white/40">
+              <div className={`flex items-center justify-between px-4 py-3 border-t ${p.borde}`}>
+                <p className={`text-xs ${p.textoTerciario}`}>
                   Página {paginaActual} de {totalPaginas}
                   <span className="hidden sm:inline">
                     {' '}
@@ -433,14 +424,14 @@ export default function AlmacenPage() {
                   <button
                     onClick={() => irAPagina(paginaActual - 1)}
                     disabled={paginaActual === 1}
-                    className="p-2 rounded-lg text-white/60 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent transition"
+                    className={`p-2 rounded-lg ${p.textoSecundario} ${p.hoverFondo} ${p.hoverTexto} disabled:opacity-30 disabled:hover:bg-transparent transition`}
                   >
                     <ChevronLeft size={16} />
                   </button>
 
                   {generarNumerosPagina(paginaActual, totalPaginas).map((n, i) =>
                     n === '...' ? (
-                      <span key={`dots-${i}`} className="px-2 text-white/30 text-sm">
+                      <span key={`dots-${i}`} className={`px-2 ${p.textoTenue} text-sm`}>
                         …
                       </span>
                     ) : (
@@ -448,15 +439,9 @@ export default function AlmacenPage() {
                         key={n}
                         onClick={() => irAPagina(n)}
                         className={`w-8 h-8 rounded-lg text-sm font-medium transition ${
-                          n === paginaActual
-                            ? 'text-white'
-                            : 'text-white/50 hover:bg-white/10 hover:text-white'
+                          n === paginaActual ? 'text-white' : `${p.textoTerciario} ${p.hoverFondo} ${p.hoverTexto}`
                         }`}
-                        style={
-                          n === paginaActual
-                            ? { background: 'linear-gradient(135deg, #7C3AED, #4C1D95)' }
-                            : undefined
-                        }
+                        style={n === paginaActual ? { background: p.botonPrimario } : undefined}
                       >
                         {n}
                       </button>
@@ -466,7 +451,7 @@ export default function AlmacenPage() {
                   <button
                     onClick={() => irAPagina(paginaActual + 1)}
                     disabled={paginaActual === totalPaginas}
-                    className="p-2 rounded-lg text-white/60 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent transition"
+                    className={`p-2 rounded-lg ${p.textoSecundario} ${p.hoverFondo} ${p.hoverTexto} disabled:opacity-30 disabled:hover:bg-transparent transition`}
                   >
                     <ChevronRight size={16} />
                   </button>

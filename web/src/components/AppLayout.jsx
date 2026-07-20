@@ -1,5 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { logout, obtenerSesion } from '../services/api';
+import { useTheme } from '../context/ThemeContext';
+import { usePaleta } from '../context/paleta';
 import {
   LayoutDashboard,
   Package,
@@ -8,6 +10,8 @@ import {
   LogOut,
   Settings,
   Users,
+  Sun,
+  Moon,
 } from 'lucide-react';
 
 const ITEMS_MENU = [
@@ -24,6 +28,8 @@ const ITEMS_MENU = [
 export default function AppLayout({ children }) {
   const sesion = obtenerSesion();
   const navigate = useNavigate();
+  const { esClaro, alternarTema } = useTheme();
+  const p = usePaleta();
 
   const itemsVisibles = ITEMS_MENU.filter((item) => item.roles.includes(sesion?.rol));
 
@@ -36,8 +42,8 @@ export default function AppLayout({ children }) {
     <div className="min-h-screen flex">
       {/* Sidebar */}
       <aside
-        className="w-64 text-white flex flex-col shrink-0 relative overflow-hidden"
-        style={{ background: 'linear-gradient(160deg, #1A2B45 0%, #0B1420 60%, #000000 100%)' }}
+        className={`w-64 flex flex-col shrink-0 relative overflow-hidden ${p.textoPrincipal}`}
+        style={{ background: p.fondoSidebar }}
       >
         {/* Glow violeta decorativo en la esquina superior */}
         <div
@@ -45,17 +51,26 @@ export default function AppLayout({ children }) {
           style={{ background: 'radial-gradient(circle, rgba(124,58,237,0.25) 0%, transparent 70%)' }}
         />
 
-        <div className="px-5 py-5 flex items-center gap-3 border-b border-white/10 relative">
+        <div className={`px-5 py-5 flex items-center gap-3 border-b ${p.borde} relative`}>
           <div
-            className="w-9 h-9 rounded-xl flex items-center justify-center"
-            style={{ background: 'linear-gradient(135deg, #7C3AED, #4C1D95)' }}
+            className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+            style={{ background: p.botonPrimario }}
           >
             <Settings size={17} className="text-white" />
           </div>
-          <div>
+          <div className="flex-1 min-w-0">
             <p className="text-sm font-bold leading-tight">GMAO</p>
-            <p className="text-[11px] text-white/50">Panel de gestión</p>
+            <p className={`text-[11px] ${p.textoTerciario}`}>Panel de gestión</p>
           </div>
+
+          {/* Botón de alternar tema */}
+          <button
+            onClick={alternarTema}
+            title={esClaro ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'}
+            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${p.borde} ${p.hoverFondo} transition`}
+          >
+            {esClaro ? <Moon size={14} /> : <Sun size={14} />}
+          </button>
         </div>
 
         <nav className="flex-1 px-3 py-4 space-y-1 relative">
@@ -66,12 +81,12 @@ export default function AppLayout({ children }) {
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${
                   isActive
-                    ? 'text-white border-l-2 border-[#7C3AED]'
-                    : 'text-white/60 hover:bg-white/5 hover:text-white'
+                    ? `${p.textoPrincipal} border-l-2 border-[#7C3AED]`
+                    : `${p.textoSecundario} ${p.hoverFondo} ${p.hoverTexto}`
                 }`
               }
               style={({ isActive }) =>
-                isActive ? { background: 'rgba(124,58,237,0.25)' } : undefined
+                isActive ? { background: 'rgba(124,58,237,0.2)' } : undefined
               }
             >
               <Icono size={17} />
@@ -80,14 +95,14 @@ export default function AppLayout({ children }) {
           ))}
         </nav>
 
-        <div className="px-3 py-4 border-t border-white/10 relative">
+        <div className={`px-3 py-4 border-t ${p.borde} relative`}>
           <div className="px-3 py-2 mb-2">
-            <p className="text-xs font-semibold text-white truncate">{sesion?.nombre}</p>
-            <p className="text-[11px] text-white/50">{sesion?.rol}</p>
+            <p className={`text-xs font-semibold ${p.textoPrincipal} truncate`}>{sesion?.nombre}</p>
+            <p className={`text-[11px] ${p.textoTerciario}`}>{sesion?.rol}</p>
           </div>
           <button
             onClick={cerrarSesion}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/60 hover:bg-white/5 hover:text-white transition"
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium ${p.textoSecundario} ${p.hoverFondo} ${p.hoverTexto} transition`}
           >
             <LogOut size={17} />
             Cerrar sesión
