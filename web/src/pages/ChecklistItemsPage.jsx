@@ -29,7 +29,7 @@ export default function ChecklistItemsPage() {
   const [error, setError] = useState(null);
 
   const [modalAbierto, setModalAbierto] = useState(false);
-  const [itemEditando, setItemEditando] = useState(null);
+  const [grupoEditando, setGrupoEditando] = useState([]);
   const [modalAsignarAbierto, setModalAsignarAbierto] = useState(false);
   const [chequeosAsignados, setChequeosAsignados] = useState([]);
 
@@ -69,18 +69,18 @@ export default function ChecklistItemsPage() {
   }
 
   function abrirCrear() {
-    setItemEditando(null);
+    setGrupoEditando([]);
     setModalAbierto(true);
   }
 
-  function abrirEditar(item) {
-    setItemEditando(item);
+  function abrirEditarGrupo(componente) {
+    setGrupoEditando(itemsAgrupados[componente] || []);
     setModalAbierto(true);
   }
 
   function cerrarModal() {
     setModalAbierto(false);
-    setItemEditando(null);
+    setGrupoEditando([]);
   }
 
   function manejarGuardado() {
@@ -227,8 +227,15 @@ export default function ChecklistItemsPage() {
               <div className="space-y-4">
                 {Object.entries(itemsAgrupados).map(([componente, lista]) => (
                   <div key={componente} className={`${p.tarjeta} border ${p.borde} rounded-2xl overflow-hidden`}>
-                    <div className={`px-4 py-2.5 border-b ${p.borde}`}>
+                    <div className={`px-4 py-2.5 border-b ${p.borde} flex items-center justify-between`}>
                       <h3 className={`text-sm font-bold ${p.textoPrincipal}`}>{componente}</h3>
+                      <button
+                        onClick={() => abrirEditarGrupo(componente)}
+                        className="inline-flex items-center gap-1 text-[#7C3AED] hover:underline text-xs font-medium"
+                      >
+                        <Pencil size={12} />
+                        Editar grupo
+                      </button>
                     </div>
                     {lista.map((it) => (
                       <div
@@ -258,13 +265,6 @@ export default function ChecklistItemsPage() {
                           </div>
                         </div>
                         <div className="flex items-center gap-3 shrink-0">
-                          <button
-                            onClick={() => abrirEditar(it)}
-                            className="inline-flex items-center gap-1 text-[#7C3AED] hover:underline text-xs font-medium"
-                          >
-                            <Pencil size={12} />
-                            Editar
-                          </button>
                           <button
                             onClick={() => alternarActivo(it)}
                             className={`text-xs font-medium hover:underline ${
@@ -316,7 +316,8 @@ export default function ChecklistItemsPage() {
 
         {modalAbierto && maquinaSeleccionada && (
           <ChecklistItemModal
-            itemEditar={itemEditando}
+            grupoItems={grupoEditando}
+            componenteInicial={grupoEditando?.[0]?.componente}
             maquina={maquinaSeleccionada}
             onClose={cerrarModal}
             onGuardado={manejarGuardado}

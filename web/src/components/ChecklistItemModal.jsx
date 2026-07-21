@@ -3,12 +3,13 @@ import api from '../services/api';
 import { usePaleta } from '../context/paleta';
 import { ListChecks, X, Plus, Trash2 } from 'lucide-react';
 
-const FILA_VACIA = () => ({ item: '', orden: 1 });
+const FILA_VACIA = () => ({ id_item: null, item: '', orden: 1 });
 
 // Uso:
-// <ChecklistItemModal itemEditar={null} maquina={maquinaSeleccionada} onClose={...} onGuardado={...} />
-export default function ChecklistItemModal({ itemEditar, maquina, onClose, onGuardado }) {
-  const esEdicion = Boolean(itemEditar?.id_item);
+// Crear:  <ChecklistItemModal grupoItems={[]} componenteInicial="" maquina={m} onClose={...} onGuardado={...} />
+// Editar: <ChecklistItemModal grupoItems={[...itemsDelComponente]} componenteInicial="1.-Motor eléctrico" maquina={m} onClose={...} onGuardado={...} />
+export default function ChecklistItemModal({ grupoItems, componenteInicial, maquina, onClose, onGuardado }) {
+  const esEdicion = Boolean(grupoItems && grupoItems.length > 0);
   const p = usePaleta();
   const campoBase = `w-full px-3 py-2.5 rounded-xl border ${p.inputBorde} ${p.inputFondo} ${p.inputTexto} focus:border-[#7C3AED] outline-none text-sm`;
 
@@ -21,26 +22,44 @@ export default function ChecklistItemModal({ itemEditar, maquina, onClose, onGua
   const [progreso, setProgreso] = useState(null);
 
   useEffect(() => {
-    if (itemEditar) {
-      setComponente(itemEditar.componente ?? '');
-      setAlcance(itemEditar.id_tipo_maquina ? 'tipo' : 'maquina');
-      setFilas([{ item: itemEditar.item ?? '', orden: itemEditar.orden ?? 1 }]);
+    if (esEdicion) {
+      setComponente(componenteInicial ?? grupoItems[0].componente ?? '');
+      setAlcance(grupoItems[0].id_tipo_maquina ? 'tipo' : 'maquina');
+      setFilas(
+        grupoItems.map((it) => ({
+          id_item: it.id_item,
+          item: it.item ?? '',
+          orden: it.orden ?? 1,
+        }))
+      );
     } else {
       setComponente('');
       setAlcance('maquina');
       setFilas([FILA_VACIA()]);
     }
-  }, [itemEditar]);
+  }, [esEdicion, componenteInicial, grupoItems]);
 
   function actualizarFila(index, campo, valor) {
     setFilas((prev) => prev.map((f, i) => (i === index ? { ...f, [campo]: valor } : f)));
   }
 
   function agregarFila() {
-    setFilas((prev) => [...prev, { item: '', orden: prev.length + 1 }]);
+    setFilas((prev) => [...prev, { id_item: null, item: '', orden: prev.length + 1 }]);
   }
 
-  function quitarFila(index) {
+  async function quitarFila(index) {
+    const fila = filas[index];
+
+    // Si ya existe en la BD, lo deshabilitamos (soft delete) antes de quitarlo de la vista
+    if (fila.id_item) {
+      try {
+        await api.put(`/checklist-items/${fila.id_item}/activo`, { activo: false });
+      } catch (err) {
+        setError(err.response?.data?.error || 'No se pudo quitar el ítem');
+        return;
+      }
+    }
+
     setFilas((prev) => prev.filter((_, i) => i !== index));
   }
 
@@ -60,20 +79,23 @@ export default function ChecklistItemModal({ itemEditar, maquina, onClose, onGua
 
     setGuardando(true);
     try {
-      if (esEdicion) {
-        await api.put(`/checklist-items/${itemEditar.id_item}`, {
-          componente,
-          item: filasValidas[0].item,
-          orden: Number(filasValidas[0].orden) || 1,
-        });
-      } else {
-        // Crea cada fila como un item independiente, en secuencia
-        for (let i = 0; i < filasValidas.length; i++) {
-          setProgreso(`Guardando ${i + 1} de ${filasValidas.length}...`);
+      for (let i = 0; i < filasValidas.length; i++) {
+        const fila = filasValidas[i];
+        setProgreso(`Guardando ${i + 1} de ${filasValidas.length}...`);
+
+        if (fila.id_item) {
+          // Ítem existente: actualizar
+          await api.put(`/checklist-items/${fila.id_item}`, {
+            componente,
+            item: fila.item,
+            orden: Number(fila.orden) || i + 1,
+          });
+        } else {
+          // Ítem nuevo: crear con el mismo alcance del grupo
           const payload = {
             componente,
-            item: filasValidas[i].item,
-            orden: Number(filasValidas[i].orden) || i + 1,
+            item: fila.item,
+            orden: Number(fila.orden) || i + 1,
           };
           if (alcance === 'tipo') {
             payload.id_tipo_maquina = maquina.id_tipo_maquina;
@@ -103,7 +125,7 @@ export default function ChecklistItemModal({ itemEditar, maquina, onClose, onGua
               <ListChecks size={15} className={p.textoPrincipal} />
             </div>
             <h2 className={`text-lg font-bold ${p.textoPrincipal}`}>
-              {esEdicion ? 'Editar ítem' : 'Nuevo componente y sus ítems'}
+              {esEdicion ? 'Editar componente y sus ítems' : 'Nuevo componente y sus ítems'}
             </h2>
           </div>
           <button onClick={onClose} className={`${p.textoTerciario} ${p.hoverTexto}`}>
@@ -112,9 +134,18 @@ export default function ChecklistItemModal({ itemEditar, maquina, onClose, onGua
         </div>
 
         <form onSubmit={manejarSubmit} className="px-6 py-5 space-y-4">
-          {!esEdicion && (
-            <div>
-              <label className={`block text-sm font-medium ${p.textoSecundario} mb-1`}>Alcance</label>
+          <div>
+            <label className={`block text-sm font-medium ${p.textoSecundario} mb-1`}>Alcance</label>
+            {esEdicion ? (
+              <div className={`px-3 py-2.5 rounded-xl border ${p.borde} ${p.tarjeta} text-xs font-semibold ${p.textoSecundario}`}>
+                {alcance === 'tipo'
+                  ? `Todo el tipo: ${grupoItems[0]?.nombre_tipo || ''}`
+                  : 'Solo esta máquina'}
+                <span className={`block font-normal ${p.textoTenue} mt-0.5`}>
+                  Los ítems nuevos que agregues aquí heredarán este mismo alcance.
+                </span>
+              </div>
+            ) : (
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -140,8 +171,8 @@ export default function ChecklistItemModal({ itemEditar, maquina, onClose, onGua
                   Todo el tipo ({maquina.nombre_tipo || 'sin tipo asignado'})
                 </button>
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
           <div>
             <label className={`block text-sm font-medium ${p.textoSecundario} mb-1`}>
@@ -158,11 +189,11 @@ export default function ChecklistItemModal({ itemEditar, maquina, onClose, onGua
 
           <div>
             <label className={`block text-sm font-medium ${p.textoSecundario} mb-1`}>
-              Ítems {!esEdicion && <span className={p.textoTerciario}>(A, B, C...)</span>}
+              Ítems <span className={p.textoTerciario}>(A, B, C...)</span>
             </label>
             <div className="space-y-2">
               {filas.map((fila, index) => (
-                <div key={index} className="flex gap-2 items-center">
+                <div key={fila.id_item ?? `nuevo-${index}`} className="flex gap-2 items-center">
                   <span className={`w-6 shrink-0 text-xs font-semibold ${p.textoTerciario}`}>
                     {String.fromCharCode(65 + index)}.
                   </span>
@@ -181,11 +212,12 @@ export default function ChecklistItemModal({ itemEditar, maquina, onClose, onGua
                     className={`w-16 shrink-0 px-2 py-2.5 rounded-xl border ${p.inputBorde} ${p.inputFondo} ${p.inputTexto} focus:border-[#7C3AED] outline-none text-sm text-center`}
                     title="Orden"
                   />
-                  {!esEdicion && filas.length > 1 && (
+                  {filas.length > 1 && (
                     <button
                       type="button"
                       onClick={() => quitarFila(index)}
                       className="text-red-500 hover:text-red-400 shrink-0 px-1"
+                      title={fila.id_item ? 'Deshabilitar este ítem' : 'Quitar esta fila'}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -194,16 +226,14 @@ export default function ChecklistItemModal({ itemEditar, maquina, onClose, onGua
               ))}
             </div>
 
-            {!esEdicion && (
-              <button
-                type="button"
-                onClick={agregarFila}
-                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#7C3AED] hover:underline"
-              >
-                <Plus size={13} />
-                Agregar otro ítem
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={agregarFila}
+              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#7C3AED] hover:underline"
+            >
+              <Plus size={13} />
+              Agregar otro ítem
+            </button>
           </div>
 
           {progreso && <p className={`text-xs ${p.textoTerciario}`}>{progreso}</p>}
