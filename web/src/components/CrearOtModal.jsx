@@ -80,7 +80,10 @@ export default function CrearOtModal({ tecnicos, onClose, onCreada }) {
   async function cargarMaquinas() {
     try {
       const { data } = await api.get('/maquinas');
-      setMaquinas(data);
+      // Las máquinas "Fuera de Servicio" están dadas de baja: no tiene sentido
+      // agendarles una nueva OT. Las "Malogrado" sí se muestran, esas necesitan
+      // justamente una OT correctiva para repararse.
+      setMaquinas(data.filter((m) => m.estado !== 'Fuera de Servicio'));
     } catch {
       setError('No se pudieron cargar las máquinas.');
     }

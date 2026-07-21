@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, Fragment } from 'react';
 import api from '../services/api';
 import AppLayout from '../components/AppLayout';
 import MaquinaModal from '../components/MaquinaModal';
@@ -11,6 +11,7 @@ import {
   Loader2,
   Inbox,
   X,
+  PowerOff,
 } from 'lucide-react';
 
 const COLOR_ESTADO = {
@@ -33,6 +34,10 @@ export default function MaquinasPage() {
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [maquinaEditando, setMaquinaEditando] = useState(null);
+
+  const [dandoBajaId, setDandoBajaId] = useState(null);
+  const [procesandoBaja, setProcesandoBaja] = useState(false);
+  const [errorBaja, setErrorBaja] = useState(null);
 
   useEffect(() => {
     cargarMaquinas();
@@ -81,6 +86,44 @@ export default function MaquinasPage() {
   function manejarGuardado() {
     cerrarModal();
     cargarMaquinas();
+  }
+
+  function abrirConfirmarBaja(maquina) {
+    setDandoBajaId(maquina.id_maquina);
+    setErrorBaja(null);
+  }
+
+  function cancelarBaja() {
+    setDandoBajaId(null);
+    setErrorBaja(null);
+  }
+
+  async function confirmarBaja(maquina) {
+    setProcesandoBaja(true);
+    setErrorBaja(null);
+    try {
+      // Reutilizamos el mismo endpoint que usa MaquinaModal para editar,
+      // enviando el registro completo con estado = 'Fuera de Servicio'.
+      // No se borra la fila: se conserva todo el historial de OT asociado.
+      await api.put(`/maquinas/${maquina.id_maquina}`, {
+        id_maquina: maquina.id_maquina,
+        codigo_anterior: maquina.codigo_anterior,
+        id_ambiente: Number(maquina.id_ambiente),
+        nombre: maquina.nombre,
+        marca: maquina.marca,
+        modelo: maquina.modelo,
+        nro_serie: maquina.nro_serie,
+        estado: 'Fuera de Servicio',
+        criticidad: maquina.criticidad || null,
+        en_pmp: Boolean(maquina.en_pmp),
+      });
+      setDandoBajaId(null);
+      cargarMaquinas();
+    } catch (err) {
+      setErrorBaja(err.response?.data?.error || 'No se pudo dar de baja la máquina');
+    } finally {
+      setProcesandoBaja(false);
+    }
   }
 
   const mapaAmbientes = useMemo(() => {
@@ -220,37 +263,81 @@ export default function MaquinasPage() {
                 {!cargando &&
                   maquinasVisibles.map((m) => {
                     const colores = COLOR_ESTADO[m.estado] || COLOR_ESTADO.Operativo;
+                    const yaDeBaja = m.estado === 'Fuera de Servicio';
+                    const enConfirmacion = dandoBajaId === m.id_maquina;
                     return (
-                      <tr key={m.id_maquina} className={`border-t ${p.borde} ${p.tarjetaHover} transition`}>
-                        <td className="px-4 py-3">
-                          <span className={`text-xs font-bold ${p.textoSecundario} ${p.tarjeta} px-2 py-1 rounded-lg`}>
-                            {m.id_maquina}
-                          </span>
-                        </td>
-                        <td className={`px-4 py-3 font-medium ${p.textoPrincipal}`}>{m.nombre}</td>
-                        <td className={`px-4 py-3 ${p.textoSecundario}`}>
-                          {[m.marca, m.modelo].filter(Boolean).join(' / ') || '—'}
-                        </td>
-                        <td className={`px-4 py-3 ${p.textoSecundario}`}>{mapaAmbientes[m.id_ambiente] || '—'}</td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${colores.bg} ${colores.text}`}
-                          >
-                            <span className={`w-1.5 h-1.5 rounded-full ${colores.dot}`} />
-                            {m.estado}
-                          </span>
-                        </td>
-                        <td className={`px-4 py-3 ${p.textoSecundario}`}>{m.criticidad || '—'}</td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            onClick={() => abrirEditar(m)}
-                            className="inline-flex items-center gap-1 text-[#7C3AED] hover:underline text-sm font-medium"
-                          >
-                            <Pencil size={13} />
-                            Editar
-                          </button>
-                        </td>
-                      </tr>
+                      <Fragment key={m.id_maquina}>
+                        <tr className={`border-t ${p.borde} ${p.tarjetaHover} transition`}>
+                          <td className="px-4 py-3">
+                            <span className={`text-xs font-bold ${p.textoSecundario} ${p.tarjeta} px-2 py-1 rounded-lg`}>
+                              {m.id_maquina}
+                            </span>
+                          </td>
+                          <td className={`px-4 py-3 font-medium ${p.textoPrincipal}`}>{m.nombre}</td>
+                          <td className={`px-4 py-3 ${p.textoSecundario}`}>
+                            {[m.marca, m.modelo].filter(Boolean).join(' / ') || '—'}
+                          </td>
+                          <td className={`px-4 py-3 ${p.textoSecundario}`}>{mapaAmbientes[m.id_ambiente] || '—'}</td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${colores.bg} ${colores.text}`}
+                            >
+                              <span className={`w-1.5 h-1.5 rounded-full ${colores.dot}`} />
+                              {m.estado}
+                            </span>
+                          </td>
+                          <td className={`px-4 py-3 ${p.textoSecundario}`}>{m.criticidad || '—'}</td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex items-center justify-end gap-3">
+                              <button
+                                onClick={() => abrirEditar(m)}
+                                className="inline-flex items-center gap-1 text-[#7C3AED] hover:underline text-sm font-medium"
+                              >
+                                <Pencil size={13} />
+                                Editar
+                              </button>
+                              {!yaDeBaja && (
+                                <button
+                                  onClick={() => abrirConfirmarBaja(m)}
+                                  className="inline-flex items-center gap-1 text-red-500 hover:underline text-sm font-medium"
+                                >
+                                  <PowerOff size={13} />
+                                  Dar de baja
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+
+                        {enConfirmacion && (
+                          <tr className={`border-t ${p.borde} bg-red-500/5`}>
+                            <td colSpan={7} className="px-4 py-3">
+                              <div className="flex flex-wrap items-center gap-3">
+                                <p className={`text-sm ${p.textoSecundario}`}>
+                                  ¿Dar de baja <strong className={p.textoPrincipal}>{m.nombre}</strong>? Pasará a estado
+                                  "Fuera de Servicio" y su historial de OT se conserva intacto.
+                                </p>
+                                <div className="flex items-center gap-2 ml-auto">
+                                  <button
+                                    onClick={cancelarBaja}
+                                    className={`px-3 py-1.5 rounded-lg border ${p.borde} ${p.textoSecundario} text-xs font-medium ${p.hoverFondo} transition`}
+                                  >
+                                    Cancelar
+                                  </button>
+                                  <button
+                                    onClick={() => confirmarBaja(m)}
+                                    disabled={procesandoBaja}
+                                    className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-xs font-semibold transition"
+                                  >
+                                    {procesandoBaja ? 'Procesando...' : 'Confirmar baja'}
+                                  </button>
+                                </div>
+                              </div>
+                              {errorBaja && <p className="text-xs text-red-400 mt-2">{errorBaja}</p>}
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
                     );
                   })}
               </tbody>
