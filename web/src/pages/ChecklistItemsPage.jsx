@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import api from '../services/api';
 import AppLayout from '../components/AppLayout';
 import ChecklistItemModal from '../components/ChecklistItemModal';
+import AsignarChequeoModal from '../components/AsignarChequeoModal';
 import { usePaleta } from '../context/paleta';
 import {
   ListChecks,
@@ -13,6 +14,8 @@ import {
   X,
   Building2,
   Wrench,
+  UserCog,
+  Calendar,
 } from 'lucide-react';
 
 export default function ChecklistItemsPage() {
@@ -27,6 +30,8 @@ export default function ChecklistItemsPage() {
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [itemEditando, setItemEditando] = useState(null);
+  const [modalAsignarAbierto, setModalAsignarAbierto] = useState(false);
+  const [chequeosAsignados, setChequeosAsignados] = useState([]);
 
   useEffect(() => {
     cargarMaquinas();
@@ -46,8 +51,12 @@ export default function ChecklistItemsPage() {
     setCargandoItems(true);
     setError(null);
     try {
-      const { data } = await api.get(`/checklist-items/maquina/${maquina.id_maquina}`);
-      setItems(data);
+      const [itemsRes, chequeosRes] = await Promise.all([
+        api.get(`/checklist-items/maquina/${maquina.id_maquina}`),
+        api.get(`/chequeos/maquina/${maquina.id_maquina}`),
+      ]);
+      setItems(itemsRes.data);
+      setChequeosAsignados(chequeosRes.data);
     } catch {
       setError('No se pudieron cargar los ítems del checklist.');
     } finally {
@@ -122,14 +131,23 @@ export default function ChecklistItemsPage() {
             </div>
           </div>
           {maquinaSeleccionada && (
-            <button
-              onClick={abrirCrear}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-white text-sm font-semibold shadow-sm transition hover:opacity-90"
-              style={{ background: p.botonPrimario, boxShadow: p.sombraBotonPrimario }}
-            >
-              <Plus size={16} />
-              Nuevo ítem
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setModalAsignarAbierto(true)}
+                className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl ${p.tarjeta} border ${p.borde} ${p.textoSecundario} text-sm font-medium ${p.hoverFondo} ${p.hoverTexto} transition`}
+              >
+                <UserCog size={15} />
+                Asignar a técnico
+              </button>
+              <button
+                onClick={abrirCrear}
+                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-white text-sm font-semibold shadow-sm transition hover:opacity-90"
+                style={{ background: p.botonPrimario, boxShadow: p.sombraBotonPrimario }}
+              >
+                <Plus size={16} />
+                Nuevo ítem
+              </button>
+            </div>
           )}
         </header>
 
@@ -262,6 +280,37 @@ export default function ChecklistItemsPage() {
                 ))}
               </div>
             )}
+
+            {maquinaSeleccionada && chequeosAsignados.length > 0 && (
+              <div className={`mt-6 ${p.tarjeta} border ${p.borde} rounded-2xl overflow-hidden`}>
+                <div className={`px-4 py-2.5 border-b ${p.borde}`}>
+                  <h3 className={`text-sm font-bold ${p.textoPrincipal}`}>Hojas asignadas</h3>
+                </div>
+                {chequeosAsignados.map((c) => (
+                  <div
+                    key={c.id_chequeo}
+                    className={`px-4 py-3 border-b ${p.borde} last:border-b-0 flex items-center justify-between`}
+                  >
+                    <div>
+                      <p className={`text-sm font-medium ${p.textoPrincipal}`}>{c.nombre_responsable}</p>
+                      <p className={`text-xs ${p.textoTerciario} flex items-center gap-1 mt-0.5`}>
+                        <Calendar size={11} />
+                        {new Date(c.fecha).toLocaleDateString('es-PE')} · {c.frecuencia || 'Sin frecuencia'}
+                      </p>
+                    </div>
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                        c.estado === 'Completado'
+                          ? 'bg-emerald-500/10 text-emerald-500'
+                          : 'bg-orange-500/10 text-orange-500'
+                      }`}
+                    >
+                      {c.estado}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </main>
 
@@ -271,6 +320,17 @@ export default function ChecklistItemsPage() {
             maquina={maquinaSeleccionada}
             onClose={cerrarModal}
             onGuardado={manejarGuardado}
+          />
+        )}
+
+        {modalAsignarAbierto && maquinaSeleccionada && (
+          <AsignarChequeoModal
+            maquina={maquinaSeleccionada}
+            onClose={() => setModalAsignarAbierto(false)}
+            onGuardado={() => {
+              setModalAsignarAbierto(false);
+              seleccionarMaquina(maquinaSeleccionada);
+            }}
           />
         )}
       </div>

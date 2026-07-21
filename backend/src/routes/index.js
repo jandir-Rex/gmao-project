@@ -20,5 +20,6 @@ router.use('/ambientes', permitirRoles('Administrador'), require('./ambientes.ro
 router.use('/usuarios', permitirRoles('Administrador'), require('./usuarios.routes'));
 router.use('/tipos-maquina', permitirRoles('Administrador'), require('./tiposMaquina.routes'));
 router.use('/checklist-items', require('./checklistItems.routes'));
+router.use('/chequeos', require('./chequeos.routes'));
 
 module.exports = router;
