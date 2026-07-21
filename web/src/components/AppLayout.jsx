@@ -12,12 +12,10 @@ import {
   Users,
   Sun,
   Moon,
-  Building2
 } from 'lucide-react';
 
 const ITEMS_MENU = [
   { to: '/admin', icono: LayoutDashboard, texto: 'Dashboard', roles: ['Administrador'] },
-  { to: '/ambientes', icono: Building2, texto: 'Ambientes', roles: ['Administrador'] },
   { to: '/maquinas', icono: Settings, texto: 'Máquinas', roles: ['Administrador'] },
   { to: '/ot', icono: ClipboardList, texto: 'Órdenes de trabajo', roles: ['Administrador'] },
   { to: '/almacen', icono: Package, texto: 'Almacén', roles: ['Administrador', 'Almacenero'] },
@@ -75,7 +73,7 @@ export default function AppLayout({ children }) {
           </button>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1 relative">
+        <nav className="px-3 py-4 space-y-1 relative">
           {itemsVisibles.map(({ to, icono: Icono, texto }) => (
             <NavLink
               key={to}
