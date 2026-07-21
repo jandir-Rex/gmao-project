@@ -12,11 +12,15 @@ import {
   Users,
   Sun,
   Moon,
+  Building2,
+  ListChecks,
 } from 'lucide-react';
 
 const ITEMS_MENU = [
   { to: '/admin', icono: LayoutDashboard, texto: 'Dashboard', roles: ['Administrador'] },
+  { to: '/ambientes', icono: Building2, texto: 'Ambientes', roles: ['Administrador'] },
   { to: '/maquinas', icono: Settings, texto: 'Máquinas', roles: ['Administrador'] },
+  { to: '/checklist', icono: ListChecks, texto: 'Hoja de Chequeo', roles: ['Administrador'] },
   { to: '/ot', icono: ClipboardList, texto: 'Órdenes de trabajo', roles: ['Administrador'] },
   { to: '/almacen', icono: Package, texto: 'Almacén', roles: ['Administrador', 'Almacenero'] },
   { to: '/usuarios', icono: Users, texto: 'Usuarios', roles: ['Administrador'] },

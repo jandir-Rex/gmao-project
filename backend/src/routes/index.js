@@ -18,5 +18,7 @@ router.use('/tecnico', permitirRoles('Tecnico', 'Administrador'), require('./tec
 router.use('/ot', require('./ot.routes'));
 router.use('/ambientes', permitirRoles('Administrador'), require('./ambientes.routes'));
 router.use('/usuarios', permitirRoles('Administrador'), require('./usuarios.routes'));
+router.use('/tipos-maquina', permitirRoles('Administrador'), require('./tiposMaquina.routes'));
+router.use('/checklist-items', require('./checklistItems.routes'));
 
 module.exports = router;
