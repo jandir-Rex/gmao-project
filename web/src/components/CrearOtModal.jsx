@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import api, { obtenerSesion } from '../services/api';
 import { usePaleta } from '../context/paleta';
-import { Wrench, ArrowLeft } from 'lucide-react';
+import { Wrench, ArrowLeft, ChevronDown, Check } from 'lucide-react';
 
 const VACIO = {
   id_maquina: '',
@@ -36,6 +36,42 @@ export default function CrearOtModal({ tecnicos, onClose, onCreada }) {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
   const hoy = hoyLocalISO();
+
+  // Combobox de técnico: input con texto libre + lista filtrada en vivo
+  const [busquedaTecnico, setBusquedaTecnico] = useState('');
+  const [dropdownTecnicoAbierto, setDropdownTecnicoAbierto] = useState(false);
+  const cierreDropdownRef = useRef(null);
+
+  const tecnicosFiltrados = tecnicos.filter((t) =>
+    t.nombre.toLowerCase().includes(busquedaTecnico.trim().toLowerCase())
+  );
+
+  function seleccionarTecnico(t) {
+    actualizarCampo('id_tecnico', String(t.id_usuario));
+    setBusquedaTecnico(t.nombre);
+    setDropdownTecnicoAbierto(false);
+  }
+
+  function manejarCambioBusquedaTecnico(valor) {
+    setBusquedaTecnico(valor);
+    setDropdownTecnicoAbierto(true);
+    // si el texto ya no coincide exacto con el técnico seleccionado, se limpia la selección
+    if (form.id_tecnico) {
+      const actual = tecnicos.find((t) => String(t.id_usuario) === form.id_tecnico);
+      if (!actual || actual.nombre !== valor) {
+        actualizarCampo('id_tecnico', '');
+      }
+    }
+  }
+
+  function manejarBlurTecnico() {
+    // pequeño delay para que el click en una opción alcance a registrarse antes de cerrar
+    cierreDropdownRef.current = setTimeout(() => setDropdownTecnicoAbierto(false), 150);
+  }
+
+  function cancelarCierreDropdown() {
+    if (cierreDropdownRef.current) clearTimeout(cierreDropdownRef.current);
+  }
 
   useEffect(() => {
     cargarMaquinas();
@@ -140,18 +176,54 @@ export default function CrearOtModal({ tecnicos, onClose, onCreada }) {
             <label className={`block text-sm font-medium ${p.textoSecundario} mb-1`}>
               Técnico asignado <span className="text-red-500">*</span>
             </label>
-            <select
-              value={form.id_tecnico}
-              onChange={(e) => actualizarCampo('id_tecnico', e.target.value)}
-              className={campoBase}
-            >
-              <option value="" className={p.optionBg}>Selecciona un técnico...</option>
-              {tecnicos.map((t) => (
-                <option key={t.id_usuario} value={t.id_usuario} className={p.optionBg}>
-                  {t.nombre}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <input
+                type="text"
+                value={busquedaTecnico}
+                onChange={(e) => manejarCambioBusquedaTecnico(e.target.value)}
+                onFocus={() => setDropdownTecnicoAbierto(true)}
+                onBlur={manejarBlurTecnico}
+                placeholder="Escribe o selecciona un técnico..."
+                className={`${campoBase} pr-9`}
+                autoComplete="off"
+              />
+              <ChevronDown
+                size={15}
+                className={`absolute right-3 top-1/2 -translate-y-1/2 ${p.textoTerciario} pointer-events-none transition-transform ${
+                  dropdownTecnicoAbierto ? 'rotate-180' : ''
+                }`}
+              />
+
+              {dropdownTecnicoAbierto && (
+                <div
+                  onMouseDown={cancelarCierreDropdown}
+                  className={`absolute z-20 mt-1 w-full max-h-48 overflow-y-auto rounded-xl border ${p.inputBorde} ${p.modalFondo} shadow-lg`}
+                >
+                  {tecnicosFiltrados.length === 0 ? (
+                    <p className={`px-3 py-2.5 text-sm ${p.textoTerciario}`}>
+                      Ningún técnico coincide con "{busquedaTecnico}"
+                    </p>
+                  ) : (
+                    tecnicosFiltrados.map((t) => {
+                      const seleccionado = form.id_tecnico === String(t.id_usuario);
+                      return (
+                        <button
+                          key={t.id_usuario}
+                          type="button"
+                          onClick={() => seleccionarTecnico(t)}
+                          className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left text-sm transition ${p.hoverFondo} ${
+                            seleccionado ? 'text-[#7C3AED] font-medium' : p.inputTexto
+                          }`}
+                        >
+                          {t.nombre}
+                          {seleccionado && <Check size={14} />}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+            </div>
             {tecnicos.length === 0 && (
               <p className="text-xs text-orange-500 mt-1">No hay técnicos activos registrados.</p>
             )}
