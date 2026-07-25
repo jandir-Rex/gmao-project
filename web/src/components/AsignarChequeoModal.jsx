@@ -11,6 +11,8 @@ export default function AsignarChequeoModal({ maquina, onClose, onGuardado }) {
   const p = usePaleta();
   const campoBase = `w-full px-3 py-2.5 rounded-xl border ${p.inputBorde} ${p.inputFondo} ${p.inputTexto} focus:border-[#7C3AED] outline-none text-sm`;
 
+  const [plantillas, setPlantillas] = useState([]);
+  const [idPlantilla, setIdPlantilla] = useState('');
   const [tecnicos, setTecnicos] = useState([]);
   const [idTecnico, setIdTecnico] = useState('');
   const [frecuencia, setFrecuencia] = useState('Semanal');
@@ -20,15 +22,23 @@ export default function AsignarChequeoModal({ maquina, onClose, onGuardado }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    api.get(`/checklist-plantillas/maquina/${maquina.id_maquina}`)
+      .then(({ data }) => setPlantillas(data))
+      .catch(() => setError('No se pudieron cargar las hojas de chequeo de esta máquina'));
+
     api.get('/usuarios', { params: { rol: 'Tecnico' } })
       .then(({ data }) => setTecnicos(data))
       .catch(() => setError('No se pudieron cargar los técnicos'));
-  }, []);
+  }, [maquina.id_maquina]);
 
   async function manejarSubmit(e) {
     e.preventDefault();
     setError(null);
 
+    if (!idPlantilla) {
+      setError('Selecciona qué hoja de chequeo vas a asignar');
+      return;
+    }
     if (!idTecnico) {
       setError('Selecciona un técnico responsable');
       return;
@@ -42,6 +52,7 @@ export default function AsignarChequeoModal({ maquina, onClose, onGuardado }) {
     try {
       await api.post('/chequeos', {
         id_maquina: maquina.id_maquina,
+        id_plantilla: Number(idPlantilla),
         id_responsable: Number(idTecnico),
         frecuencia,
         fecha,
@@ -77,13 +88,30 @@ export default function AsignarChequeoModal({ maquina, onClose, onGuardado }) {
         <form onSubmit={manejarSubmit} className="px-6 py-5 space-y-4">
           <div>
             <label className={`block text-sm font-medium ${p.textoSecundario} mb-1`}>
+              Hoja de chequeo a asignar <span className="text-red-500">*</span>
+            </label>
+            {plantillas.length === 0 ? (
+              <p className={`text-xs ${p.textoTerciario} ${p.tarjeta} border ${p.borde} rounded-xl p-3`}>
+                Esta máquina aún no tiene hojas de chequeo creadas. Crea una primero con el botón
+                "Nueva hoja de chequeo".
+              </p>
+            ) : (
+              <select value={idPlantilla} onChange={(e) => setIdPlantilla(e.target.value)} className={campoBase}>
+                <option value="" className={p.optionBg}>Selecciona una hoja</option>
+                {plantillas.map((pl) => (
+                  <option key={pl.id_plantilla} value={pl.id_plantilla} className={p.optionBg}>
+                    {pl.nombre} ({pl.total_items} ítems)
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div>
+            <label className={`block text-sm font-medium ${p.textoSecundario} mb-1`}>
               Técnico responsable <span className="text-red-500">*</span>
             </label>
-            <select
-              value={idTecnico}
-              onChange={(e) => setIdTecnico(e.target.value)}
-              className={campoBase}
-            >
+            <select value={idTecnico} onChange={(e) => setIdTecnico(e.target.value)} className={campoBase}>
               <option value="" className={p.optionBg}>Selecciona un técnico</option>
               {tecnicos.map((t) => (
                 <option key={t.id_usuario} value={t.id_usuario} className={p.optionBg}>
@@ -95,11 +123,7 @@ export default function AsignarChequeoModal({ maquina, onClose, onGuardado }) {
 
           <div>
             <label className={`block text-sm font-medium ${p.textoSecundario} mb-1`}>Frecuencia</label>
-            <select
-              value={frecuencia}
-              onChange={(e) => setFrecuencia(e.target.value)}
-              className={campoBase}
-            >
+            <select value={frecuencia} onChange={(e) => setFrecuencia(e.target.value)} className={campoBase}>
               {FRECUENCIAS.map((f) => (
                 <option key={f} value={f} className={p.optionBg}>
                   {f}
@@ -112,12 +136,7 @@ export default function AsignarChequeoModal({ maquina, onClose, onGuardado }) {
             <label className={`block text-sm font-medium ${p.textoSecundario} mb-1`}>
               Fecha <span className="text-red-500">*</span>
             </label>
-            <input
-              type="date"
-              value={fecha}
-              onChange={(e) => setFecha(e.target.value)}
-              className={campoBase}
-            />
+            <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className={campoBase} />
           </div>
 
           {error && (
@@ -136,7 +155,7 @@ export default function AsignarChequeoModal({ maquina, onClose, onGuardado }) {
             </button>
             <button
               type="submit"
-              disabled={guardando}
+              disabled={guardando || plantillas.length === 0}
               className="flex-1 px-4 py-2.5 rounded-xl disabled:opacity-60 text-white text-sm font-medium transition hover:opacity-90"
               style={{ background: p.botonPrimario }}
             >

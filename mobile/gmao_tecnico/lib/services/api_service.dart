@@ -134,4 +134,26 @@ class ApiService {
     final idUsuario = await getIdUsuario();
     await post('/almacen/$idRepuesto/reportar-falta', {'id_usuario': idUsuario});
   }
+  static Future<List<dynamic>> misChequeos({String? estado}) async {
+    String endpoint = '/chequeos/mias';
+    if (estado != null) endpoint += '?estado=${Uri.encodeQueryComponent(estado)}';
+    final data = await get(endpoint);
+    return data as List<dynamic>;
+  }
+
+  static Future<Map<String, dynamic>> detalleChequeo(int idChequeo) async {
+    final data = await get('/chequeos/$idChequeo/detalle');
+    return data as Map<String, dynamic>;
+  }
+
+  static Future<void> completarChequeo(
+    int idChequeo,
+    List<Map<String, dynamic>> resultados, {
+    String? comentariosAdicionales,
+  }) async {
+    await post('/chequeos/$idChequeo/completar', {
+      'resultados': resultados,
+      'comentarios_adicionales': comentariosAdicionales,
+    });
+  }
 }

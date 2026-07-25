@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
-import 'agenda_screen.dart';
 import 'registro_screen.dart';
+import 'home_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -69,7 +69,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
 
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => AgendaScreen(
+          builder: (_) => HomeScreen(
             idTecnico: data['usuario']['id_usuario'],
             nombreTecnico: data['usuario']['nombre'],
           ),

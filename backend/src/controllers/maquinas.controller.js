@@ -3,22 +3,30 @@ const pool = require('../config/db');
 async function listarMaquinas(req, res) {
   try {
     const { estado, id_ambiente } = req.query;
-    let sql = 'SELECT * FROM maquinas';
+    let sql = `
+      SELECT
+        m.*,
+        a.nombre AS nombre_ambiente,
+        tm.nombre AS nombre_tipo
+      FROM maquinas m
+      LEFT JOIN ambientes a ON a.id_ambiente = m.id_ambiente
+      LEFT JOIN tipos_maquina tm ON tm.id_tipo = m.id_tipo_maquina
+    `;
     const condiciones = [];
     const params = [];
 
     if (estado) {
-      condiciones.push('estado = ?');
+      condiciones.push('m.estado = ?');
       params.push(estado);
     }
     if (id_ambiente) {
-      condiciones.push('id_ambiente = ?');
+      condiciones.push('m.id_ambiente = ?');
       params.push(id_ambiente);
     }
     if (condiciones.length > 0) {
       sql += ' WHERE ' + condiciones.join(' AND ');
     }
-    sql += ' ORDER BY nombre ASC';
+    sql += ' ORDER BY a.nombre ASC, m.nombre ASC';
 
     const [rows] = await pool.query(sql, params);
     res.json(rows);
@@ -31,7 +39,14 @@ async function listarMaquinas(req, res) {
 async function fichaTecnica(req, res) {
   const { id } = req.params;
   try {
-    const [maquina] = await pool.query('SELECT * FROM maquinas WHERE id_maquina = ?', [id]);
+    const [maquina] = await pool.query(
+      `SELECT m.*, a.nombre AS nombre_ambiente, tm.nombre AS nombre_tipo
+       FROM maquinas m
+       LEFT JOIN ambientes a ON a.id_ambiente = m.id_ambiente
+       LEFT JOIN tipos_maquina tm ON tm.id_tipo = m.id_tipo_maquina
+       WHERE m.id_maquina = ?`,
+      [id]
+    );
     if (maquina.length === 0) {
       return res.status(404).json({ error: 'Maquina no encontrada' });
     }
@@ -57,7 +72,7 @@ async function fichaTecnica(req, res) {
 async function crearMaquina(req, res) {
   try {
     const {
-      id_maquina, codigo_anterior, id_ambiente, nombre, marca,
+      id_maquina, codigo_anterior, id_ambiente, id_tipo_maquina, nombre, marca,
       modelo, nro_serie, estado, criticidad, en_pmp, foto_url,
     } = req.body;
 
@@ -72,11 +87,11 @@ async function crearMaquina(req, res) {
 
     await pool.query(
       `INSERT INTO maquinas
-        (id_maquina, codigo_anterior, id_ambiente, nombre, marca, modelo,
+        (id_maquina, codigo_anterior, id_ambiente, id_tipo_maquina, nombre, marca, modelo,
          nro_serie, estado, criticidad, en_pmp, foto_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        id_maquina, codigo_anterior || null, id_ambiente, nombre, marca || null,
+        id_maquina, codigo_anterior || null, id_ambiente, id_tipo_maquina || null, nombre, marca || null,
         modelo || null, nro_serie || null, estado || 'Operativo', criticidad || null,
         en_pmp ? 1 : 0, foto_url || null,
       ]
@@ -96,7 +111,7 @@ async function editarMaquina(req, res) {
   try {
     const { id } = req.params;
     const {
-      codigo_anterior, id_ambiente, nombre, marca, modelo,
+      codigo_anterior, id_ambiente, id_tipo_maquina, nombre, marca, modelo,
       nro_serie, estado, criticidad, en_pmp, foto_url,
     } = req.body;
 
@@ -106,11 +121,11 @@ async function editarMaquina(req, res) {
 
     const [result] = await pool.query(
       `UPDATE maquinas SET
-        codigo_anterior = ?, id_ambiente = ?, nombre = ?, marca = ?, modelo = ?,
+        codigo_anterior = ?, id_ambiente = ?, id_tipo_maquina = ?, nombre = ?, marca = ?, modelo = ?,
         nro_serie = ?, estado = ?, criticidad = ?, en_pmp = ?, foto_url = ?
        WHERE id_maquina = ?`,
       [
-        codigo_anterior || null, id_ambiente, nombre, marca || null, modelo || null,
+        codigo_anterior || null, id_ambiente, id_tipo_maquina || null, nombre, marca || null, modelo || null,
         nro_serie || null, estado || 'Operativo', criticidad || null,
         en_pmp ? 1 : 0, foto_url || null, id,
       ]
