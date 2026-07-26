@@ -21,13 +21,21 @@ import {
   Eye,
   Trash2,
   FileText,
+  ClipboardCheck,
 } from 'lucide-react';
+
+const TABS = [
+  { id: 'hojas', texto: 'Hojas de chequeo', icono: FileText },
+  { id: 'asignadas', texto: 'Hojas asignadas', icono: ClipboardCheck },
+  { id: 'pool', texto: 'Pool de ítems', icono: ListChecks },
+];
 
 export default function ChecklistItemsPage() {
   const p = usePaleta();
   const [maquinas, setMaquinas] = useState([]);
   const [buscarMaquina, setBuscarMaquina] = useState('');
   const [maquinaSeleccionada, setMaquinaSeleccionada] = useState(null);
+  const [tabActiva, setTabActiva] = useState('hojas');
 
   const [items, setItems] = useState([]);
   const [cargandoItems, setCargandoItems] = useState(false);
@@ -37,11 +45,10 @@ export default function ChecklistItemsPage() {
   const [grupoEditando, setGrupoEditando] = useState([]);
   const [modalAsignarAbierto, setModalAsignarAbierto] = useState(false);
   const [chequeosAsignados, setChequeosAsignados] = useState([]);
+  const [filtroChequeos, setFiltroChequeos] = useState('Todas');
 
-  // Vista previa: puede ser del pool completo o de una plantilla especifica
-  const [previewData, setPreviewData] = useState(null); // { items, titulo } | null
+  const [previewData, setPreviewData] = useState(null);
 
-  // Plantillas (hojas de chequeo con nombre propio)
   const [plantillas, setPlantillas] = useState([]);
   const [cargandoPlantillas, setCargandoPlantillas] = useState(false);
   const [modalPlantillaAbierto, setModalPlantillaAbierto] = useState(false);
@@ -62,6 +69,7 @@ export default function ChecklistItemsPage() {
 
   async function seleccionarMaquina(maquina) {
     setMaquinaSeleccionada(maquina);
+    setTabActiva('hojas');
     setCargandoItems(true);
     setCargandoPlantillas(true);
     setError(null);
@@ -115,7 +123,6 @@ export default function ChecklistItemsPage() {
     }
   }
 
-  // ---- Plantillas (hojas de chequeo) ----
   function abrirCrearPlantilla() {
     setPlantillaEditando(null);
     setModalPlantillaAbierto(true);
@@ -191,6 +198,11 @@ export default function ChecklistItemsPage() {
     }
     return grupos;
   }, [items]);
+
+  const chequeosFiltrados = useMemo(() => {
+    if (filtroChequeos === 'Todas') return chequeosAsignados;
+    return chequeosAsignados.filter((c) => c.estado === filtroChequeos);
+  }, [chequeosAsignados, filtroChequeos]);
 
   return (
     <AppLayout>
@@ -312,177 +324,257 @@ export default function ChecklistItemsPage() {
                   </p>
                 </div>
 
-                {/* Seccion: Hojas de chequeo (plantillas) */}
-                <div className="mb-6">
-                  <div className="flex items-center justify-between mb-2">
-                    <h2 className={`text-sm font-bold ${p.textoPrincipal}`}>Hojas de chequeo</h2>
-                    <button
-                      onClick={verPreviewPoolCompleto}
-                      className={`text-xs font-medium ${p.textoTerciario} hover:underline`}
-                    >
-                      Ver pool completo de ítems
-                    </button>
-                  </div>
-
-                  {cargandoPlantillas ? (
-                    <div className={`flex items-center justify-center py-8 ${p.textoTerciario}`}>
-                      <Loader2 size={18} className="animate-spin" />
-                    </div>
-                  ) : plantillas.length === 0 ? (
-                    <div className={`${p.tarjeta} border ${p.borde} rounded-2xl p-4 text-center`}>
-                      <FileText size={22} className={`${p.textoTenue} mx-auto mb-2`} />
-                      <p className={`text-xs ${p.textoTerciario}`}>
-                        Aún no has creado ninguna hoja de chequeo para esta máquina.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {plantillas.map((pl) => (
-                        <div
-                          key={pl.id_plantilla}
-                          className={`${p.tarjeta} border ${p.borde} rounded-2xl px-4 py-3 flex items-center justify-between gap-3`}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className={`text-sm font-semibold ${p.textoPrincipal}`}>{pl.nombre}</p>
-                            <p className={`text-xs ${p.textoTerciario}`}>
-                              {pl.total_items} ítem{pl.total_items === 1 ? '' : 's'}
-                              {pl.descripcion ? ` · ${pl.descripcion}` : ''}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-3 shrink-0">
-                            <button
-                              onClick={() => verPreviewPlantilla(pl)}
-                              className="text-[#7C3AED] hover:underline text-xs font-medium"
-                              title="Vista previa"
-                            >
-                              <Eye size={14} />
-                            </button>
-                            <button
-                              onClick={() => abrirEditarPlantilla(pl)}
-                              className="text-[#7C3AED] hover:underline text-xs font-medium"
-                              title="Editar"
-                            >
-                              <Pencil size={14} />
-                            </button>
-                            <button
-                              onClick={() => eliminarPlantilla(pl)}
-                              className="text-red-500 hover:underline text-xs font-medium"
-                              title="Eliminar"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                            <button
-                              onClick={() => setModalAsignarAbierto(true)}
-                              className="px-3 py-1.5 rounded-lg text-white text-xs font-semibold transition hover:opacity-90"
-                              style={{ background: p.botonPrimario }}
-                            >
-                              Asignar
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Seccion: Pool de items (gestion) */}
-                <h2 className={`text-sm font-bold ${p.textoPrincipal} mb-2`}>Pool de ítems disponibles</h2>
-                {cargandoItems ? (
-                  <div className={`flex flex-col items-center justify-center py-20 gap-2 ${p.textoTerciario}`}>
-                    <Loader2 size={22} className={`animate-spin ${p.textoPrincipal}`} />
-                    <span className="text-xs">Cargando ítems...</span>
-                  </div>
-                ) : items.length === 0 ? (
-                  <div className={`flex flex-col items-center justify-center py-20 gap-2 ${p.textoTerciario} ${p.tarjeta} border ${p.borde} rounded-2xl`}>
-                    <Inbox size={26} className={p.textoTenue} />
-                    <span className="text-xs">Esta máquina aún no tiene ítems de checklist.</span>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {Object.entries(itemsAgrupados).map(([componente, lista]) => (
-                      <div key={componente} className={`${p.tarjeta} border ${p.borde} rounded-2xl overflow-hidden`}>
-                        <div className={`px-4 py-2.5 border-b ${p.borde} flex items-center justify-between`}>
-                          <h3 className={`text-sm font-bold ${p.textoPrincipal}`}>{componente}</h3>
-                          <button
-                            onClick={() => abrirEditarGrupo(componente)}
-                            className="inline-flex items-center gap-1 text-[#7C3AED] hover:underline text-xs font-medium"
-                          >
-                            <Pencil size={12} />
-                            Editar grupo
-                          </button>
-                        </div>
-                        {lista.map((it) => (
-                          <div
-                            key={it.id_item}
-                            className={`px-4 py-3 border-b ${p.borde} last:border-b-0 flex items-center justify-between gap-3 ${
-                              !it.activo ? 'opacity-50' : ''
+                {/* Pestañas */}
+                <div className={`flex gap-1 mb-4 border-b ${p.borde}`}>
+                  {TABS.map((t) => {
+                    const activa = tabActiva === t.id;
+                    const Icono = t.icono;
+                    let contador = null;
+                    if (t.id === 'hojas') contador = plantillas.length;
+                    if (t.id === 'asignadas') contador = chequeosAsignados.length;
+                    if (t.id === 'pool') contador = items.length;
+                    return (
+                      <button
+                        key={t.id}
+                        onClick={() => setTabActiva(t.id)}
+                        className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition ${
+                          activa
+                            ? 'border-[#7C3AED] text-[#7C3AED]'
+                            : `border-transparent ${p.textoTerciario} ${p.hoverTexto}`
+                        }`}
+                      >
+                        <Icono size={15} />
+                        {t.texto}
+                        {contador !== null && (
+                          <span
+                            className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${
+                              activa ? 'bg-[#7C3AED]/15 text-[#7C3AED]' : `${p.tarjeta} ${p.textoTerciario}`
                             }`}
                           >
+                            {contador}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Contenido de pestaña: Hojas de chequeo (plantillas) */}
+                {tabActiva === 'hojas' && (
+                  <div>
+                    <div className="flex items-center justify-end mb-2">
+                      <button
+                        onClick={verPreviewPoolCompleto}
+                        className={`text-xs font-medium ${p.textoTerciario} hover:underline`}
+                      >
+                        Ver pool completo de ítems
+                      </button>
+                    </div>
+
+                    {cargandoPlantillas ? (
+                      <div className={`flex items-center justify-center py-16 ${p.textoTerciario}`}>
+                        <Loader2 size={20} className="animate-spin" />
+                      </div>
+                    ) : plantillas.length === 0 ? (
+                      <div className={`${p.tarjeta} border ${p.borde} rounded-2xl p-8 text-center`}>
+                        <FileText size={28} className={`${p.textoTenue} mx-auto mb-3`} />
+                        <p className={`text-sm ${p.textoTerciario} mb-3`}>
+                          Aún no has creado ninguna hoja de chequeo para esta máquina.
+                        </p>
+                        <button
+                          onClick={abrirCrearPlantilla}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-white text-xs font-semibold transition hover:opacity-90"
+                          style={{ background: p.botonPrimario }}
+                        >
+                          <Plus size={14} />
+                          Crear mi primera hoja
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {plantillas.map((pl) => (
+                          <div
+                            key={pl.id_plantilla}
+                            className={`${p.tarjeta} border ${p.borde} rounded-2xl px-4 py-4 flex items-center justify-between gap-3`}
+                          >
                             <div className="min-w-0 flex-1">
-                              <p className={`text-sm ${p.textoSecundario}`}>{it.item}</p>
-                              <div className="flex items-center gap-2 mt-1">
-                                <span
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                                    it.id_tipo_maquina
-                                      ? 'bg-blue-500/10 text-blue-400'
-                                      : 'bg-emerald-500/10 text-emerald-500'
-                                  }`}
-                                >
-                                  <Wrench size={9} />
-                                  {it.id_tipo_maquina ? `Tipo: ${it.nombre_tipo}` : 'Esta máquina'}
-                                </span>
-                                {!it.activo && (
-                                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white/40">
-                                    Deshabilitado
-                                  </span>
-                                )}
-                              </div>
+                              <p className={`text-sm font-semibold ${p.textoPrincipal}`}>{pl.nombre}</p>
+                              <p className={`text-xs ${p.textoTerciario}`}>
+                                {pl.total_items} ítem{pl.total_items === 1 ? '' : 's'}
+                                {pl.descripcion ? ` · ${pl.descripcion}` : ''}
+                              </p>
                             </div>
-                            <button
-                              onClick={() => alternarActivo(it)}
-                              className={`text-xs font-medium hover:underline shrink-0 ${
-                                it.activo ? 'text-red-500' : 'text-emerald-500'
-                              }`}
-                            >
-                              {it.activo ? 'Deshabilitar' : 'Habilitar'}
-                            </button>
+                            <div className="flex items-center gap-3 shrink-0">
+                              <button
+                                onClick={() => verPreviewPlantilla(pl)}
+                                className="text-[#7C3AED] hover:underline"
+                                title="Vista previa"
+                              >
+                                <Eye size={15} />
+                              </button>
+                              <button
+                                onClick={() => abrirEditarPlantilla(pl)}
+                                className="text-[#7C3AED] hover:underline"
+                                title="Editar"
+                              >
+                                <Pencil size={15} />
+                              </button>
+                              <button
+                                onClick={() => eliminarPlantilla(pl)}
+                                className="text-red-500 hover:underline"
+                                title="Eliminar"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                              <button
+                                onClick={() => setModalAsignarAbierto(true)}
+                                className="px-3 py-1.5 rounded-lg text-white text-xs font-semibold transition hover:opacity-90"
+                                style={{ background: p.botonPrimario }}
+                              >
+                                Asignar
+                              </button>
+                            </div>
                           </div>
                         ))}
                       </div>
-                    ))}
+                    )}
                   </div>
                 )}
 
-                {chequeosAsignados.length > 0 && (
-                  <div className={`mt-6 ${p.tarjeta} border ${p.borde} rounded-2xl overflow-hidden`}>
-                    <div className={`px-4 py-2.5 border-b ${p.borde}`}>
-                      <h3 className={`text-sm font-bold ${p.textoPrincipal}`}>Hojas asignadas</h3>
+                {/* Contenido de pestaña: Hojas asignadas */}
+                {tabActiva === 'asignadas' && (
+                  <div>
+                    <div className="flex items-center justify-end gap-1.5 mb-3">
+                      {['Todas', 'Pendiente', 'Completado'].map((f) => {
+                        const activo = filtroChequeos === f;
+                        return (
+                          <button
+                            key={f}
+                            onClick={() => setFiltroChequeos(f)}
+                            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                              activo
+                                ? 'text-white'
+                                : `${p.tarjeta} border ${p.borde} ${p.textoTerciario} ${p.hoverTexto}`
+                            }`}
+                            style={activo ? { background: p.botonPrimario } : undefined}
+                          >
+                            {f}
+                          </button>
+                        );
+                      })}
                     </div>
-                    {chequeosAsignados.map((c) => (
-                      <div
-                        key={c.id_chequeo}
-                        className={`px-4 py-3 border-b ${p.borde} last:border-b-0 flex items-center justify-between`}
-                      >
-                        <div>
-                          <p className={`text-sm font-medium ${p.textoPrincipal}`}>
-                            {c.nombre_plantilla || 'Hoja sin nombre'} · {c.nombre_responsable}
-                          </p>
-                          <p className={`text-xs ${p.textoTerciario} flex items-center gap-1 mt-0.5`}>
-                            <Calendar size={11} />
-                            {new Date(c.fecha).toLocaleDateString('es-PE')} · {c.frecuencia || 'Sin frecuencia'}
-                          </p>
-                        </div>
-                        <span
-                          className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                            c.estado === 'Completado'
-                              ? 'bg-emerald-500/10 text-emerald-500'
-                              : 'bg-orange-500/10 text-orange-500'
-                          }`}
-                        >
-                          {c.estado}
-                        </span>
+
+                    {chequeosFiltrados.length === 0 ? (
+                      <div className={`${p.tarjeta} border ${p.borde} rounded-2xl p-8 text-center`}>
+                        <ClipboardCheck size={28} className={`${p.textoTenue} mx-auto mb-3`} />
+                        <p className={`text-sm ${p.textoTerciario}`}>
+                          No hay hojas en estado "{filtroChequeos}".
+                        </p>
                       </div>
-                    ))}
+                    ) : (
+                      <div className="space-y-3">
+                        {chequeosFiltrados.map((c) => (
+                          <div
+                            key={c.id_chequeo}
+                            className={`${p.tarjeta} border ${p.borde} rounded-2xl px-4 py-4 flex items-center justify-between gap-3`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <p className={`text-sm font-semibold ${p.textoPrincipal}`}>
+                                {c.nombre_plantilla || 'Hoja sin nombre'}
+                              </p>
+                              <p className={`text-xs ${p.textoSecundario} flex items-center gap-1.5 mt-1`}>
+                                <UserCog size={12} />
+                                {c.nombre_responsable}
+                              </p>
+                              <p className={`text-xs ${p.textoTerciario} flex items-center gap-1 mt-0.5`}>
+                                <Calendar size={11} />
+                                {new Date(c.fecha).toLocaleDateString('es-PE')} · {c.frecuencia || 'Sin frecuencia'}
+                              </p>
+                            </div>
+                            <span
+                              className={`text-xs px-3 py-1 rounded-full font-semibold shrink-0 ${
+                                c.estado === 'Completado'
+                                  ? 'bg-emerald-500/10 text-emerald-500'
+                                  : 'bg-orange-500/10 text-orange-500'
+                              }`}
+                            >
+                              {c.estado}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Contenido de pestaña: Pool de items */}
+                {tabActiva === 'pool' && (
+                  <div>
+                    {cargandoItems ? (
+                      <div className={`flex flex-col items-center justify-center py-20 gap-2 ${p.textoTerciario}`}>
+                        <Loader2 size={22} className={`animate-spin ${p.textoPrincipal}`} />
+                        <span className="text-xs">Cargando ítems...</span>
+                      </div>
+                    ) : items.length === 0 ? (
+                      <div className={`flex flex-col items-center justify-center py-20 gap-2 ${p.textoTerciario} ${p.tarjeta} border ${p.borde} rounded-2xl`}>
+                        <Inbox size={26} className={p.textoTenue} />
+                        <span className="text-xs">Esta máquina aún no tiene ítems de checklist.</span>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {Object.entries(itemsAgrupados).map(([componente, lista]) => (
+                          <div key={componente} className={`${p.tarjeta} border ${p.borde} rounded-2xl overflow-hidden`}>
+                            <div className={`px-4 py-2.5 border-b ${p.borde} flex items-center justify-between`}>
+                              <h3 className={`text-sm font-bold ${p.textoPrincipal}`}>{componente}</h3>
+                              <button
+                                onClick={() => abrirEditarGrupo(componente)}
+                                className="inline-flex items-center gap-1 text-[#7C3AED] hover:underline text-xs font-medium"
+                              >
+                                <Pencil size={12} />
+                                Editar grupo
+                              </button>
+                            </div>
+                            {lista.map((it) => (
+                              <div
+                                key={it.id_item}
+                                className={`px-4 py-3 border-b ${p.borde} last:border-b-0 flex items-center justify-between gap-3 ${
+                                  !it.activo ? 'opacity-50' : ''
+                                }`}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <p className={`text-sm ${p.textoSecundario}`}>{it.item}</p>
+                                  <div className="flex items-center gap-2 mt-1">
+                                    <span
+                                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                        it.id_tipo_maquina
+                                          ? 'bg-blue-500/10 text-blue-400'
+                                          : 'bg-emerald-500/10 text-emerald-500'
+                                      }`}
+                                    >
+                                      <Wrench size={9} />
+                                      {it.id_tipo_maquina ? `Tipo: ${it.nombre_tipo}` : 'Esta máquina'}
+                                    </span>
+                                    {!it.activo && (
+                                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white/40">
+                                        Deshabilitado
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                                <button
+                                  onClick={() => alternarActivo(it)}
+                                  className={`text-xs font-medium hover:underline shrink-0 ${
+                                    it.activo ? 'text-red-500' : 'text-emerald-500'
+                                  }`}
+                                >
+                                  {it.activo ? 'Deshabilitar' : 'Habilitar'}
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </>
