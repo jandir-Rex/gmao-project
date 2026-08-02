@@ -26,14 +26,41 @@ async function agendaTecnico(req, res) {
   }
 }
 
+// ============================================================
+// GET /api/ot/:id
+// Trae la OT completa: cabecera + operaciones + personal + repuestos
+// ============================================================
 async function obtenerOt(req, res) {
   const { id } = req.params;
   try {
-    const [rows] = await pool.query('SELECT * FROM ot WHERE nro_ot = ?', [id]);
+    const [rows] = await pool.query(
+      `SELECT ot.*, m.nombre AS nombre_maquina, tec.nombre AS nombre_tecnico, admin.nombre AS nombre_admin
+       FROM ot
+       JOIN maquinas m ON ot.id_maquina = m.id_maquina
+       JOIN usuarios tec ON ot.id_tecnico = tec.id_usuario
+       JOIN usuarios admin ON ot.id_admin = admin.id_usuario
+       WHERE ot.nro_ot = ?`,
+      [id]
+    );
     if (rows.length === 0) {
       return res.status(404).json({ error: 'OT no encontrada' });
     }
-    res.json(rows[0]);
+
+    const [operaciones] = await pool.query(
+      'SELECT * FROM ot_operaciones WHERE nro_ot = ? ORDER BY orden ASC', [id]
+    );
+    const [personal] = await pool.query(
+      'SELECT * FROM ot_personal WHERE nro_ot = ?', [id]
+    );
+    const [repuestos] = await pool.query(
+      `SELECT otr.*, a.descripcion
+       FROM ot_repuestos otr
+       LEFT JOIN almacen a ON a.id_repuesto = otr.id_repuesto
+       WHERE otr.nro_ot = ?`,
+      [id]
+    );
+
+    res.json({ ...rows[0], operaciones, personal, repuestos });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Error al obtener la OT', detalle: error.message });
@@ -41,7 +68,7 @@ async function obtenerOt(req, res) {
 }
 
 async function listarOt(req, res) {
-  const { estado } = req.query;
+  const { estado, mes, anio } = req.query;
   try {
     let sql = `
       SELECT ot.nro_ot, ot.tipo_ot, ot.tipo_falla, ot.descripcion_tarea, ot.estado,
@@ -54,10 +81,19 @@ async function listarOt(req, res) {
       JOIN usuarios tec ON ot.id_tecnico = tec.id_usuario
       JOIN usuarios admin ON ot.id_admin = admin.id_usuario
     `;
+    const condiciones = [];
     const params = [];
+
     if (estado) {
-      sql += ' WHERE ot.estado = ?';
+      condiciones.push('ot.estado = ?');
       params.push(estado);
+    }
+    if (mes && anio) {
+      condiciones.push('MONTH(ot.fecha_programada) = ? AND YEAR(ot.fecha_programada) = ?');
+      params.push(mes, anio);
+    }
+    if (condiciones.length > 0) {
+      sql += ' WHERE ' + condiciones.join(' AND ');
     }
     sql += ' ORDER BY ot.fecha_programada DESC, ot.nro_ot DESC';
 
@@ -69,31 +105,98 @@ async function listarOt(req, res) {
   }
 }
 
+// ============================================================
+// POST /api/ot
+// body: {
+//   ...campos ya existentes,
+//   fecha_emision, hora_emision, tipo_mantenimiento, criticidad, ponderacion,
+//   solicitado_por, autorizado_por, observaciones,
+//   id_plan_origen (opcional, si viene de una planificacion aprobada),
+//   operaciones: [{ orden, operacion, herramientas, repuestos, observaciones }],
+//   personal: [{ nombre, codigo, hrs_normales, hrs_extra, hrs_especiales, costos_terceros }],
+//   repuestos: [{ id_repuesto, cantidad_estimada }]
+// }
+// ============================================================
 async function crearOt(req, res) {
   const {
-    id_maquina, id_tecnico, id_admin, tipo_ot, tipo_falla,
-    centro_costos, descripcion_tarea, fecha_programada,
-    fecha_max_entrega, duracion_estimada_min,
+    id_maquina, id_tecnico, id_admin, id_plan_origen, tipo_ot, tipo_falla,
+    tipo_mantenimiento, criticidad, ponderacion,
+    centro_costos, descripcion_tarea, fecha_programada, fecha_max_entrega,
+    fecha_emision, hora_emision, solicitado_por, autorizado_por,
+    duracion_estimada_min, observaciones,
+    operaciones, personal, repuestos,
   } = req.body;
 
   if (!id_maquina || !id_tecnico || !id_admin || !descripcion_tarea || !fecha_programada) {
     return res.status(400).json({ error: 'Faltan campos obligatorios' });
   }
 
+  const conn = await pool.getConnection();
   try {
-    const [result] = await pool.query(
+    await conn.beginTransaction();
+
+    const [result] = await conn.query(
       `INSERT INTO ot
-        (id_maquina, id_tecnico, id_admin, tipo_ot, tipo_falla, centro_costos,
-         descripcion_tarea, fecha_programada, fecha_max_entrega, duracion_estimada_min)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id_maquina, id_tecnico, id_admin, tipo_ot || 'Correctivo', tipo_falla || null,
-       centro_costos || null, descripcion_tarea, fecha_programada,
-       fecha_max_entrega || null, duracion_estimada_min || null]
+        (id_maquina, id_tecnico, id_admin, id_plan_origen, tipo_ot, tipo_falla,
+         tipo_mantenimiento, criticidad, ponderacion, centro_costos,
+         descripcion_tarea, fecha_programada, fecha_max_entrega,
+         fecha_emision, hora_emision, solicitado_por, autorizado_por,
+         duracion_estimada_min, observaciones)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id_maquina, id_tecnico, id_admin, id_plan_origen || null, tipo_ot || 'Correctivo', tipo_falla || null,
+        tipo_mantenimiento || null, criticidad || null, ponderacion || null, centro_costos || null,
+        descripcion_tarea, fecha_programada, fecha_max_entrega || null,
+        fecha_emision || null, hora_emision || null, solicitado_por || null, autorizado_por || null,
+        duracion_estimada_min || null, observaciones || null,
+      ]
     );
-    res.status(201).json({ nro_ot: result.insertId, mensaje: 'OT creada correctamente' });
+    const nro_ot = result.insertId;
+
+    if (operaciones?.length) {
+      const valores = operaciones.map((o, i) => [
+        nro_ot, o.orden ?? i + 1, o.operacion, o.herramientas || null, o.repuestos || null, o.observaciones || null,
+      ]);
+      await conn.query(
+        'INSERT INTO ot_operaciones (nro_ot, orden, operacion, herramientas, repuestos, observaciones) VALUES ?',
+        [valores]
+      );
+    }
+
+    if (personal?.length) {
+      const valores = personal.map((p) => [
+        nro_ot, p.nombre, p.codigo || null,
+        p.hrs_normales || 0, p.hrs_extra || 0, p.hrs_especiales || 0, p.costos_terceros || 0,
+      ]);
+      await conn.query(
+        'INSERT INTO ot_personal (nro_ot, nombre, codigo, hrs_normales, hrs_extra, hrs_especiales, costos_terceros) VALUES ?',
+        [valores]
+      );
+    }
+
+    if (repuestos?.length) {
+      for (const r of repuestos) {
+        await conn.query(
+          `INSERT INTO ot_repuestos (nro_ot, id_repuesto, cantidad_estimada, cantidad_usada)
+           VALUES (?, ?, ?, 0)`,
+          [nro_ot, r.id_repuesto, r.cantidad_estimada || 0]
+        );
+      }
+    }
+
+    // Si esta OT viene de una planificacion, dejamos el enlace inverso
+    if (id_plan_origen) {
+      await conn.query('UPDATE planificaciones SET nro_ot = ? WHERE id_planificacion = ?', [nro_ot, id_plan_origen]);
+    }
+
+    await conn.commit();
+    res.status(201).json({ nro_ot, mensaje: 'OT creada correctamente' });
   } catch (error) {
+    await conn.rollback();
     console.error(error);
     res.status(500).json({ error: 'Error al crear la OT', detalle: error.message });
+  } finally {
+    conn.release();
   }
 }
 
@@ -344,6 +447,32 @@ async function registrarDevolucionHerramienta(req, res) {
   }
 }
 
+// ============================================================
+// GET /api/ot/calendario?mes=8&anio=2026
+// Para pintar el calendario de Programacion: cuenta OTs por dia
+// ============================================================
+async function calendarioOt(req, res) {
+  const { mes, anio } = req.query;
+  if (!mes || !anio) {
+    return res.status(400).json({ error: 'mes y anio son obligatorios' });
+  }
+  try {
+    const [rows] = await pool.query(
+      `SELECT fecha_programada, COUNT(*) AS total_ot,
+              GROUP_CONCAT(nro_ot) AS nros_ot
+       FROM ot
+       WHERE MONTH(fecha_programada) = ? AND YEAR(fecha_programada) = ?
+         AND estado != 'Cancelada'
+       GROUP BY fecha_programada`,
+      [mes, anio]
+    );
+    res.json(rows);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al consultar el calendario', detalle: error.message });
+  }
+}
+
 module.exports = {
   agendaTecnico,
   obtenerOt,
@@ -355,4 +484,5 @@ module.exports = {
   completarOt,
   listarHerramientasPendientes,
   registrarDevolucionHerramienta,
+  calendarioOt,
 };

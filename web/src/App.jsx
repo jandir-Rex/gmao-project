@@ -10,6 +10,10 @@ import AdminDashboardPage from './pages/AdminDashboardPage';
 import AmbientesPage from './pages/AmbientesPage';
 import ChecklistItemsPage from './pages/ChecklistItemsPage';
 import ProtectedRoute from './components/ProtectedRoute';
+import PlanificacionesPage from './pages/PlanificacionesPage';
+import ProgramacionPage from './pages/ProgramacionPage';
+
+
 
 function App() {
   return (
@@ -94,6 +98,23 @@ function App() {
           element={
             <ProtectedRoute rolesPermitidos={['Almacenero', 'Administrador']}>
               <HerramientasPendientesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/planificaciones"
+          element={
+            <ProtectedRoute rolesPermitidos={['Administrador']}>
+              <PlanificacionesPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/programacion"
+          element={
+            <ProtectedRoute rolesPermitidos={['Administrador']}>
+              <ProgramacionPage />
             </ProtectedRoute>
           }
         />

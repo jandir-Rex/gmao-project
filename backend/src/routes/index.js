@@ -23,5 +23,6 @@ router.use('/checklist-items', require('./checklistItems.routes'));
 router.use('/chequeos', require('./chequeos.routes'));
 router.use('/tipos-resultado', require('./tiposResultado.routes'));
 router.use('/checklist-plantillas', require('./checklistPlantillas.routes'));
+router.use('/planificaciones', require('./planificaciones.routes'));
 
 module.exports = router;

@@ -10,11 +10,13 @@ const {
   completarOt,
   listarHerramientasPendientes,
   registrarDevolucionHerramienta,
+  calendarioOt,
 } = require('../controllers/ot.controller');
 
-// IMPORTANTE: '/herramientas-pendientes' va ANTES de '/:id',
+// IMPORTANTE: rutas especificas van ANTES de '/:id',
 // si no Express lo interpreta como si fuera un nro_ot.
 router.get('/herramientas-pendientes', listarHerramientasPendientes);
+router.get('/calendario', calendarioOt);
 
 router.get('/', listarOt);
 router.post('/', crearOt);

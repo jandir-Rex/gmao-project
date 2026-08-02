@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
+import 'planificacion_screen.dart';
 
 class CompletarChequeoScreen extends StatefulWidget {
   final int idChequeo;
@@ -221,9 +222,48 @@ class _CompletarChequeoScreenState extends State<CompletarChequeoScreen> {
       );
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Hoja de chequeo completada'), backgroundColor: Color(0xFF2E7D32)),
+
+      // Sugerimos el nombre del trabajo listando los items que NO salieron correctos
+      final idCorrecto = _idCorrecto;
+      final hallazgos = _items.where((item) {
+        final r = _resultados[item['id_item']];
+        return idCorrecto != null && r != idCorrecto;
+      }).map((item) => item['item'] as String).toList();
+
+      final sugerencia = hallazgos.isEmpty
+          ? (_chequeo?['nombre_maquina'] ?? '')
+          : hallazgos.join(', ');
+
+      final irAPlanificar = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text('Hoja completada'),
+          content: const Text('¿Deseas crear ahora la planificación de trabajo para esta máquina?'),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Más tarde')),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Crear planificación')),
+          ],
+        ),
       );
+
+      if (!mounted) return;
+
+      if (irAPlanificar == true) {
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => PlanificacionScreen(
+              idChequeoOrigen: widget.idChequeo,
+              idMaquina: _chequeo?['id_maquina'] ?? '',
+              nombreMaquina: _chequeo?['nombre_maquina'] ?? '',
+              nombreTrabajoSugerido: sugerencia,
+            ),
+          ),
+        );
+      }
+
+      if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(

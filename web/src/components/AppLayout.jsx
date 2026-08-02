@@ -2,6 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { logout, obtenerSesion } from '../services/api';
 import { useTheme } from '../context/ThemeContext';
 import { usePaleta } from '../context/paleta';
+import { Calendar } from 'lucide-react';
 import {
   LayoutDashboard,
   Package,
@@ -15,6 +16,7 @@ import {
   Building2,
   ListChecks,
 } from 'lucide-react';
+import { FileText } from 'lucide-react';
 
 const ITEMS_MENU = [
   { to: '/admin', icono: LayoutDashboard, texto: 'Dashboard', roles: ['Administrador'] },
@@ -25,6 +27,8 @@ const ITEMS_MENU = [
   { to: '/almacen', icono: Package, texto: 'Almacén', roles: ['Administrador', 'Almacenero'] },
   { to: '/usuarios', icono: Users, texto: 'Usuarios', roles: ['Administrador'] },
   { to: '/historial', icono: History, texto: 'Historial', roles: ['Administrador'] },
+  { to: '/planificaciones', icono: FileText, texto: 'Planificaciones', roles: ['Administrador'] },
+  { to: '/programacion', icono: Calendar, texto: 'Programación', roles: ['Administrador'] },
 ];
 
 // Envuelve cualquier pagina del panel con el sidebar fijo.
