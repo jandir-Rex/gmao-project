@@ -31,10 +31,10 @@ export default function ChecklistPreview({ maquina, items, titulo, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 print:p-0 print:static">
+    <div className="print-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 print:p-0 print:static">
       <div className="absolute inset-0 bg-black/60 print:hidden" onClick={onClose} />
 
-      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto print:shadow-none print:max-h-none print:max-w-none print:rounded-none">
+      <div className="print-modal-wrapper relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto">
         <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between z-10 print:hidden">
           <h2 className="text-sm font-bold text-gray-700">
             Vista previa · {titulo || 'Hoja de Chequeo'}

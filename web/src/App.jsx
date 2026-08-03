@@ -12,6 +12,8 @@ import ChecklistItemsPage from './pages/ChecklistItemsPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import PlanificacionesPage from './pages/PlanificacionesPage';
 import ProgramacionPage from './pages/ProgramacionPage';
+import HistorialPage from './pages/HistorialPage';
+
 
 
 
@@ -115,6 +117,14 @@ function App() {
           element={
             <ProtectedRoute rolesPermitidos={['Administrador']}>
               <ProgramacionPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/historial"
+          element={
+            <ProtectedRoute rolesPermitidos={['Administrador']}>
+              <HistorialPage />
             </ProtectedRoute>
           }
         />
