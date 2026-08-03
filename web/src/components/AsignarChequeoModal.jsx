@@ -5,14 +5,11 @@ import { UserCog, X } from 'lucide-react';
 
 const FRECUENCIAS = ['Diaria', 'Semanal', 'Quincenal', 'Mensual', 'Anual'];
 
-// Uso:
-// <AsignarChequeoModal maquina={maquinaSeleccionada} onClose={...} onGuardado={...} />
-export default function AsignarChequeoModal({ maquina, onClose, onGuardado }) {
+// Uso: <AsignarChequeoModal maquina={m} plantillaPreseleccionada={pl} onClose={...} onGuardado={...} />
+export default function AsignarChequeoModal({ maquina, plantillaPreseleccionada, onClose, onGuardado }) {
   const p = usePaleta();
   const campoBase = `w-full px-3 py-2.5 rounded-xl border ${p.inputBorde} ${p.inputFondo} ${p.inputTexto} focus:border-[#7C3AED] outline-none text-sm`;
 
-  const [plantillas, setPlantillas] = useState([]);
-  const [idPlantilla, setIdPlantilla] = useState('');
   const [tecnicos, setTecnicos] = useState([]);
   const [idTecnico, setIdTecnico] = useState('');
   const [frecuencia, setFrecuencia] = useState('Semanal');
@@ -22,23 +19,15 @@ export default function AsignarChequeoModal({ maquina, onClose, onGuardado }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    api.get(`/checklist-plantillas/maquina/${maquina.id_maquina}`)
-      .then(({ data }) => setPlantillas(data))
-      .catch(() => setError('No se pudieron cargar las hojas de chequeo de esta máquina'));
-
     api.get('/usuarios', { params: { rol: 'Tecnico' } })
       .then(({ data }) => setTecnicos(data))
       .catch(() => setError('No se pudieron cargar los técnicos'));
-  }, [maquina.id_maquina]);
+  }, []);
 
   async function manejarSubmit(e) {
     e.preventDefault();
     setError(null);
 
-    if (!idPlantilla) {
-      setError('Selecciona qué hoja de chequeo vas a asignar');
-      return;
-    }
     if (!idTecnico) {
       setError('Selecciona un técnico responsable');
       return;
@@ -52,7 +41,7 @@ export default function AsignarChequeoModal({ maquina, onClose, onGuardado }) {
     try {
       await api.post('/chequeos', {
         id_maquina: maquina.id_maquina,
-        id_plantilla: Number(idPlantilla),
+        id_plantilla: plantillaPreseleccionada.id_plantilla,
         id_responsable: Number(idTecnico),
         frecuencia,
         fecha,
@@ -77,7 +66,9 @@ export default function AsignarChequeoModal({ maquina, onClose, onGuardado }) {
             </div>
             <div>
               <h2 className={`text-lg font-bold ${p.textoPrincipal}`}>Asignar hoja de chequeo</h2>
-              <p className={`text-xs ${p.textoTerciario}`}>{maquina.nombre} · {maquina.id_maquina}</p>
+              <p className={`text-xs ${p.textoTerciario}`}>
+                {plantillaPreseleccionada.nombre} · {maquina.nombre}
+              </p>
             </div>
           </div>
           <button onClick={onClose} className={`${p.textoTerciario} ${p.hoverTexto}`}>
@@ -86,27 +77,6 @@ export default function AsignarChequeoModal({ maquina, onClose, onGuardado }) {
         </div>
 
         <form onSubmit={manejarSubmit} className="px-6 py-5 space-y-4">
-          <div>
-            <label className={`block text-sm font-medium ${p.textoSecundario} mb-1`}>
-              Hoja de chequeo a asignar <span className="text-red-500">*</span>
-            </label>
-            {plantillas.length === 0 ? (
-              <p className={`text-xs ${p.textoTerciario} ${p.tarjeta} border ${p.borde} rounded-xl p-3`}>
-                Esta máquina aún no tiene hojas de chequeo creadas. Crea una primero con el botón
-                "Nueva hoja de chequeo".
-              </p>
-            ) : (
-              <select value={idPlantilla} onChange={(e) => setIdPlantilla(e.target.value)} className={campoBase}>
-                <option value="" className={p.optionBg}>Selecciona una hoja</option>
-                {plantillas.map((pl) => (
-                  <option key={pl.id_plantilla} value={pl.id_plantilla} className={p.optionBg}>
-                    {pl.nombre} ({pl.total_items} ítems)
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-
           <div>
             <label className={`block text-sm font-medium ${p.textoSecundario} mb-1`}>
               Técnico responsable <span className="text-red-500">*</span>
@@ -155,7 +125,7 @@ export default function AsignarChequeoModal({ maquina, onClose, onGuardado }) {
             </button>
             <button
               type="submit"
-              disabled={guardando || plantillas.length === 0}
+              disabled={guardando}
               className="flex-1 px-4 py-2.5 rounded-xl disabled:opacity-60 text-white text-sm font-medium transition hover:opacity-90"
               style={{ background: p.botonPrimario }}
             >

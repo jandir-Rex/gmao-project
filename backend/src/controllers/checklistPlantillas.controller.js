@@ -2,6 +2,7 @@ const pool = require('../config/db');
 
 // ============================================================
 // GET /api/checklist-plantillas/maquina/:id_maquina
+// Trae las plantillas propias de la maquina + las globales
 // ============================================================
 async function listarPorMaquina(req, res) {
   try {
@@ -10,9 +11,9 @@ async function listarPorMaquina(req, res) {
       `SELECT p.*, COUNT(pi.id_item) AS total_items
        FROM checklist_plantillas p
        LEFT JOIN checklist_plantilla_items pi ON pi.id_plantilla = p.id_plantilla
-       WHERE p.id_maquina = ? AND p.activo = 1
+       WHERE p.activo = 1 AND (p.id_maquina = ? OR p.id_maquina IS NULL)
        GROUP BY p.id_plantilla
-       ORDER BY p.created_at DESC`,
+       ORDER BY p.id_maquina IS NULL DESC, p.created_at DESC`,
       [id_maquina]
     );
     res.json(rows);
