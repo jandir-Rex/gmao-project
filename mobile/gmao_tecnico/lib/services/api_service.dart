@@ -166,4 +166,14 @@ class ApiService {
   static Future<void> crearPlanificacion(Map<String, dynamic> body) async {
     await post('/planificaciones', body);
   }
+
+  static Future<List<dynamic>> listaTrabajoMaquina(String idMaquina) async {
+    final data = await get('/tareas-catalogo/maquina/$idMaquina');
+    return data as List<dynamic>;
+  }
+
+  static Future<Map<String, dynamic>> actividadesDeTarea(int idTarea) async {
+    final data = await get('/tareas-catalogo/$idTarea/actividades');
+    return data as Map<String, dynamic>;
+  }
 }

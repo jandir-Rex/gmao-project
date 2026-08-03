@@ -25,5 +25,6 @@ router.use('/tipos-resultado', require('./tiposResultado.routes'));
 router.use('/checklist-plantillas', require('./checklistPlantillas.routes'));
 router.use('/planificaciones', require('./planificaciones.routes'));
 router.use('/historial', require('./historial.routes'));
+router.use('/tareas-catalogo', require('./tareasCatalogo.routes'));
 
 module.exports = router;

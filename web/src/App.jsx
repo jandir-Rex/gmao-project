@@ -13,6 +13,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import PlanificacionesPage from './pages/PlanificacionesPage';
 import ProgramacionPage from './pages/ProgramacionPage';
 import HistorialPage from './pages/HistorialPage';
+import ListaTrabajosPage from './pages/ListaTrabajosPage';
 
 
 
@@ -125,6 +126,15 @@ function App() {
           element={
             <ProtectedRoute rolesPermitidos={['Administrador']}>
               <HistorialPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/lista-trabajos"
+          element={
+            <ProtectedRoute rolesPermitidos={['Administrador']}>
+              <ListaTrabajosPage />
             </ProtectedRoute>
           }
         />
