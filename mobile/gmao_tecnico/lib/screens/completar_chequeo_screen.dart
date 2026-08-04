@@ -104,36 +104,42 @@ class _CompletarChequeoScreenState extends State<CompletarChequeoScreen> {
 
     final resultado = await showModalBottomSheet<int>(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) {
         return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(height: 12),
-              Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(4))),
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Text(
-                  item['item'] ?? '',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                ),
-              ),
-              const SizedBox(height: 8),
-              ..._tiposResultado.map((t) {
-                final marcado = seleccionActual == t['id_resultado'];
-                return ListTile(
-                  onTap: () => Navigator.of(ctx).pop(t['id_resultado'] as int),
-                  leading: Icon(
-                    marcado ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                    color: marcado ? _colorPrimario : Colors.grey.shade400,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.75),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 12),
+                  Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(4))),
+                  const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(
+                      item['item'] ?? '',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    ),
                   ),
-                  title: Text(t['nombre'], style: const TextStyle(fontSize: 14)),
-                );
-              }),
-              const SizedBox(height: 12),
-            ],
+                  const SizedBox(height: 8),
+                  ..._tiposResultado.map((t) {
+                    final marcado = seleccionActual == t['id_resultado'];
+                    return ListTile(
+                      onTap: () => Navigator.of(ctx).pop(t['id_resultado'] as int),
+                      leading: Icon(
+                        marcado ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                        color: marcado ? _colorPrimario : Colors.grey.shade400,
+                      ),
+                      title: Text(t['nombre'], style: const TextStyle(fontSize: 14)),
+                    );
+                  }),
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
           ),
         );
       },

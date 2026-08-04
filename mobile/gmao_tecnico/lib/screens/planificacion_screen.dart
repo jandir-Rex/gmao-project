@@ -24,6 +24,9 @@ class _Actividad {
   final actividadCtrl = TextEditingController();
   double hh = 0.5;
   int tiempoMin = 15;
+  bool vinculada = false; // true si vino de un codigo del catalogo
+  List<dynamic> sugerencias = [];
+
   void dispose() => actividadCtrl.dispose();
 }
 
@@ -31,7 +34,7 @@ class _Repuesto {
   final descripcionCtrl = TextEditingController();
   final costoCtrl = TextEditingController();
   double cantidad = 1;
-  int? idRepuesto; // si se selecciono de la busqueda, queda enlazado al almacen real
+  int? idRepuesto;
   List<dynamic> resultados = [];
   bool buscando = false;
   Timer? _debounce;
@@ -69,12 +72,9 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
 
   final _rolesComunes = const ['Técnico mecánico', 'Técnico electricista', 'Operario', 'Ayudante'];
 
-  // ---- Catalogo de tareas (Lista de Trabajo) para autocompletar ----
-  final _buscarCodigoCtrl = TextEditingController();
-  List<dynamic> _catalogoCompleto = [];
-  List<dynamic> _sugerenciasCodigo = [];
+  // Catalogo plano de TODAS las sub-actividades, para buscar por codigo o texto en cada fila
+  List<dynamic> _catalogoActividades = [];
   bool _cargandoCatalogo = false;
-  bool _agregandoDesdecodigo = false;
 
   @override
   void initState() {
@@ -88,7 +88,6 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
   void dispose() {
     _nombreTrabajoCtrl.dispose();
     _codigoCtrl.dispose();
-    _buscarCodigoCtrl.dispose();
     for (final a in _actividades) {
       a.dispose();
     }
@@ -104,91 +103,13 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
   Future<void> _cargarCatalogo() async {
     setState(() => _cargandoCatalogo = true);
     try {
-      final data = await ApiService.listaTrabajo();
+      final data = await ApiService.todasLasActividades();
       if (!mounted) return;
-      setState(() => _catalogoCompleto = data);
+      setState(() => _catalogoActividades = data);
     } catch (_) {
-      // Silencioso: si falla, el tecnico igual puede escribir actividades a mano
+      // Silencioso: si falla, el tecnico igual puede escribir a mano
     } finally {
       if (mounted) setState(() => _cargandoCatalogo = false);
-    }
-  }
-
-  void _onBuscarCodigo(String texto) {
-    final t = texto.trim().toLowerCase();
-    if (t.isEmpty) {
-      setState(() => _sugerenciasCodigo = []);
-      return;
-    }
-    setState(() {
-      _sugerenciasCodigo = _catalogoCompleto.where((tarea) {
-        final codigo = (tarea['codigo'] ?? '').toString().toLowerCase();
-        final nombre = (tarea['nombre'] ?? '').toString().toLowerCase();
-        return codigo.contains(t) || nombre.contains(t);
-      }).take(8).toList();
-    });
-  }
-
-  Future<void> _seleccionarCodigo(dynamic tarea) async {
-    setState(() {
-      _agregandoDesdecodigo = true;
-      _sugerenciasCodigo = [];
-      _buscarCodigoCtrl.clear();
-    });
-    FocusScope.of(context).unfocus();
-
-    try {
-      final detalle = await ApiService.actividadesDeTarea(tarea['id_tarea']);
-      final actividades = detalle['actividades'] as List<dynamic>;
-
-      setState(() {
-        // Si el codigo tiene actividad de origen "1" en blanco (solo la primera fila
-        // vacia por defecto), la quitamos antes de agregar las nuevas
-        if (_actividades.length == 1 && _actividades.first.actividadCtrl.text.trim().isEmpty) {
-          _actividades.first.dispose();
-          _actividades.clear();
-        }
-
-        if (actividades.isNotEmpty) {
-          // Tiene sub-actividades pre-cargadas (como RC-001): se agregan todas
-          for (final act in actividades) {
-            final nueva = _Actividad();
-            nueva.actividadCtrl.text = act['actividad'] ?? '';
-            nueva.hh = double.tryParse('${act['hh']}') ?? 0;
-            nueva.tiempoMin = int.tryParse('${act['tiempo_min']}') ?? 0;
-            _actividades.add(nueva);
-          }
-        } else {
-          // Sin sub-actividades: se agrega solo el nombre general, el
-          // tecnico llena H-H y tiempo a mano (igual que en el Excel)
-          final nueva = _Actividad();
-          nueva.actividadCtrl.text = tarea['nombre'] ?? '';
-          nueva.hh = 0;
-          nueva.tiempoMin = tarea['duracion_estimada_min'] != null
-              ? int.tryParse('${tarea['duracion_estimada_min']}') ?? 0
-              : 0;
-          _actividades.add(nueva);
-        }
-
-        if (_actividades.isEmpty) _agregarActividad();
-      });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Actividades de ${tarea['codigo'] ?? tarea['nombre']} agregadas'),
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo cargar el código: ${e.toString().replaceAll('Exception: ', '')}')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _agregandoDesdecodigo = false);
     }
   }
 
@@ -197,6 +118,36 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
         _actividades[i].dispose();
         _actividades.removeAt(i);
       });
+
+  // Busqueda en tiempo real dentro del catalogo ya cargado (sin llamada al servidor)
+  void _onBuscarActividad(int i, String texto) {
+    final a = _actividades[i];
+    a.vinculada = false;
+    final t = texto.trim().toLowerCase();
+    if (t.isEmpty) {
+      setState(() => a.sugerencias = []);
+      return;
+    }
+    setState(() {
+      a.sugerencias = _catalogoActividades.where((act) {
+        final codigo = (act['codigo'] ?? '').toString().toLowerCase();
+        final texto = (act['actividad'] ?? '').toString().toLowerCase();
+        return codigo.contains(t) || texto.contains(t);
+      }).take(6).toList();
+    });
+  }
+
+  void _seleccionarActividad(int i, dynamic act) {
+    final a = _actividades[i];
+    setState(() {
+      a.actividadCtrl.text = act['actividad'] ?? '';
+      a.hh = double.tryParse('${act['hh']}') ?? 0;
+      a.tiempoMin = int.tryParse('${act['tiempo_min']}') ?? 0;
+      a.vinculada = true;
+      a.sugerencias = [];
+    });
+    FocusScope.of(context).unfocus();
+  }
 
   void _agregarRepuesto() => setState(() => _repuestos.add(_Repuesto()));
   void _quitarRepuesto(int i) => setState(() {
@@ -215,7 +166,6 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
     final r = _repuestos[i];
     r._debounce?.cancel();
 
-    // Si el texto cambia despues de haber seleccionado uno, se desvincula
     if (r.idRepuesto != null) {
       r.idRepuesto = null;
     }
@@ -341,9 +291,12 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
               children: [
                 _buildDatosGenerales(),
                 const SizedBox(height: 16),
-                _buildBuscadorCodigo(),
-                const SizedBox(height: 16),
-                _buildTituloSeccion('¿Qué se va a hacer?', 'Describe cada paso del trabajo'),
+                _buildTituloSeccion(
+                  '¿Qué se va a hacer?',
+                  _cargandoCatalogo
+                      ? 'Cargando catálogo...'
+                      : 'Escribe un código o describe la actividad',
+                ),
                 const SizedBox(height: 8),
                 ..._actividades.asMap().entries.map((e) => _buildTarjetaActividad(e.key)),
                 _buildBotonAgregarGrande('Agregar actividad', _agregarActividad),
@@ -475,101 +428,6 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
     );
   }
 
-  // Buscador de la Lista de Trabajo: escribe un codigo o descripcion y
-  // al elegir un resultado se agregan sus actividades pre-cargadas
-  Widget _buildBuscadorCodigo() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _colorPrimario.withOpacity(0.15)),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 3))],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.auto_awesome_rounded, size: 15, color: _colorPrimario),
-              const SizedBox(width: 6),
-              Text(
-                'Autocompletar desde la Lista de Trabajo',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _colorPrimario),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _buscarCodigoCtrl,
-            style: const TextStyle(fontSize: 14),
-            enabled: !_agregandoDesdecodigo,
-            decoration: InputDecoration(
-              hintText: _cargandoCatalogo ? 'Cargando catálogo...' : 'Busca por código o nombre. Ej: RC-001',
-              hintStyle: TextStyle(fontSize: 13, color: Colors.grey.shade400),
-              filled: true,
-              fillColor: Colors.grey.shade50,
-              prefixIcon: Icon(Icons.search_rounded, size: 19, color: Colors.grey.shade400),
-              suffixIcon: _agregandoDesdecodigo
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
-                    )
-                  : null,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            ),
-            onChanged: _onBuscarCodigo,
-          ),
-          if (_sugerenciasCodigo.isNotEmpty)
-            Container(
-              margin: const EdgeInsets.only(top: 8),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade50,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.grey.shade200),
-              ),
-              constraints: const BoxConstraints(maxHeight: 260),
-              child: ListView.separated(
-                shrinkWrap: true,
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                itemCount: _sugerenciasCodigo.length,
-                separatorBuilder: (_, __) => Divider(height: 1, color: Colors.grey.shade200),
-                itemBuilder: (context, idx) {
-                  final tarea = _sugerenciasCodigo[idx];
-                  return ListTile(
-                    dense: true,
-                    onTap: () => _seleccionarCodigo(tarea),
-                    leading: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: _colorPrimario.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        tarea['codigo'] ?? '—',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _colorPrimario),
-                      ),
-                    ),
-                    title: Text(
-                      tarea['nombre'] ?? '',
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text(
-                      '${tarea['frecuencia'] ?? ''} · ${tarea['duracion_estimada_min'] ?? 0} min',
-                      style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500),
-                    ),
-                  );
-                },
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   InputDecoration _decoCampo(String hint) {
     return InputDecoration(
       hintText: hint,
@@ -623,7 +481,6 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
     );
   }
 
-  // Selector numerico con botones +/- grandes, facil de tocar con el pulgar
   Widget _stepper({
     required String label,
     required num valor,
@@ -715,8 +572,35 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
             style: const TextStyle(fontSize: 14),
             maxLines: 2,
             minLines: 1,
-            decoration: _decoCampo('¿Qué se hizo? Ej: Limpieza de filtros'),
+            decoration: InputDecoration(
+              hintText: 'Código o descripción. Ej: RC-001 o "Limpieza de filtros"',
+              hintStyle: TextStyle(fontSize: 12.5, color: Colors.grey.shade400),
+              filled: true,
+              fillColor: Colors.grey.shade50,
+              prefixIcon: Icon(Icons.search_rounded, size: 19, color: Colors.grey.shade400),
+              suffixIcon: a.vinculada
+                  ? const Icon(Icons.check_circle_rounded, color: Color(0xFF2E7D32), size: 20)
+                  : null,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            ),
+            onChanged: (texto) => _onBuscarActividad(i, texto),
           ),
+          if (a.vinculada)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                children: [
+                  const Icon(Icons.auto_awesome_rounded, size: 12, color: Color(0xFF2E7D32)),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Autocompletado desde el catálogo',
+                    style: TextStyle(fontSize: 11, color: Colors.green.shade700, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+          if (a.sugerencias.isNotEmpty) _buildSugerenciasActividad(i),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -738,6 +622,53 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSugerenciasActividad(int i) {
+    final a = _actividades[i];
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      constraints: const BoxConstraints(maxHeight: 220),
+      child: ListView.separated(
+        shrinkWrap: true,
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        itemCount: a.sugerencias.length,
+        separatorBuilder: (_, __) => Divider(height: 1, color: Colors.grey.shade200),
+        itemBuilder: (context, idx) {
+          final act = a.sugerencias[idx];
+          return ListTile(
+            dense: true,
+            onTap: () => _seleccionarActividad(i, act),
+            leading: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: _colorPrimario.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                act['codigo'] ?? '—',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _colorPrimario),
+              ),
+            ),
+            title: Text(
+              act['actividad'] ?? '',
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Text(
+              '${act['hh'] ?? 0} H-H · ${act['tiempo_min'] ?? 0} min',
+              style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500),
+            ),
+          );
+        },
       ),
     );
   }

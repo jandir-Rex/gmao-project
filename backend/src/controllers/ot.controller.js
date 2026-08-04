@@ -111,7 +111,7 @@ async function listarOt(req, res) {
 //   ...campos ya existentes,
 //   fecha_emision, hora_emision, tipo_mantenimiento, criticidad, ponderacion,
 //   solicitado_por, autorizado_por, observaciones,
-//   id_plan_origen (opcional, si viene de una planificacion aprobada),
+//   id_plan_origen (id de la planificacion aprobada, opcional),
 //   operaciones: [{ orden, operacion, herramientas, repuestos, observaciones }],
 //   personal: [{ nombre, codigo, hrs_normales, hrs_extra, hrs_especiales, costos_terceros }],
 //   repuestos: [{ id_repuesto, cantidad_estimada }]
@@ -137,7 +137,7 @@ async function crearOt(req, res) {
 
     const [result] = await conn.query(
       `INSERT INTO ot
-        (id_maquina, id_tecnico, id_admin, id_plan_origen, tipo_ot, tipo_falla,
+        (id_maquina, id_tecnico, id_admin, id_planificacion_origen, tipo_ot, tipo_falla,
          tipo_mantenimiento, criticidad, ponderacion, centro_costos,
          descripcion_tarea, fecha_programada, fecha_max_entrega,
          fecha_emision, hora_emision, solicitado_por, autorizado_por,

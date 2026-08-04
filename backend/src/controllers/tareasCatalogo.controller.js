@@ -15,6 +15,39 @@ async function listarTodas(req, res) {
 }
 
 // ============================================================
+// GET /api/tareas-catalogo/actividades-todas
+// Lista plana de busqueda para Planificacion: incluye tanto las
+// sub-actividades detalladas (como RC-001) como los codigos que
+// todavia no tienen desglose (se usan con su nombre general)
+// ============================================================
+async function listarActividadesTodas(req, res) {
+  try {
+    const [rows] = await pool.query(`
+      SELECT ta.id_actividad, ta.id_tarea, ta.actividad, ta.hh, ta.tiempo_min,
+             tc.codigo, tc.nombre AS nombre_tarea
+      FROM tarea_actividades ta
+      JOIN tareas_catalogo tc ON tc.id_tarea = ta.id_tarea
+
+      UNION ALL
+
+      SELECT NULL AS id_actividad, tc.id_tarea, tc.nombre AS actividad,
+             0 AS hh, COALESCE(tc.duracion_estimada_min, 0) AS tiempo_min,
+             tc.codigo, tc.nombre AS nombre_tarea
+      FROM tareas_catalogo tc
+      WHERE NOT EXISTS (
+        SELECT 1 FROM tarea_actividades ta2 WHERE ta2.id_tarea = tc.id_tarea
+      )
+
+      ORDER BY codigo ASC
+    `);
+    res.json(rows);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al consultar actividades', detalle: error.message });
+  }
+}
+
+// ============================================================
 // GET /api/tareas-catalogo/:id/actividades
 // ============================================================
 async function obtenerActividades(req, res) {
@@ -165,6 +198,7 @@ async function eliminarTarea(req, res) {
 module.exports = {
   listarTodas,
   obtenerActividades,
+  listarActividadesTodas,
   crearTarea,
   editarTarea,
   eliminarTarea,

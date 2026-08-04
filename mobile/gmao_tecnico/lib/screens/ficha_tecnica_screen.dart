@@ -243,6 +243,9 @@ class _FichaTecnicaScreenState extends State<FichaTecnicaScreen> {
     final estadoOt = _ot?['estado'] as String?;
     final criticidad = maquina['criticidad'] as String?;
 
+    final operacionesOt = (_ot?['operaciones'] as List<dynamic>?) ?? [];
+    final personalOt = (_ot?['personal'] as List<dynamic>?) ?? [];
+
     final otCerrada = estadoOt == 'Completada' || estadoOt == 'Cancelada';
     final puedeIniciar = !_accionando && !otCerrada && estadoOt == 'Pendiente';
     final puedeRepuesto = !_accionando && !otCerrada;
@@ -257,6 +260,36 @@ class _FichaTecnicaScreenState extends State<FichaTecnicaScreen> {
             const SizedBox(height: 12),
             _buildEstadoOtBanner(estadoOt, otCerrada),
             const SizedBox(height: 20),
+            if (_ot != null && (_ot!['descripcion_tarea'] != null))
+              _buildSeccion(
+                titulo: 'Descripción de esta OT',
+                icono: Icons.assignment_outlined,
+                child: Text(
+                  _ot!['descripcion_tarea'] ?? '',
+                  style: const TextStyle(fontSize: 13.5, height: 1.4),
+                ),
+              ),
+            if (_ot != null && (_ot!['descripcion_tarea'] != null)) const SizedBox(height: 16),
+            _buildSeccion(
+              titulo: 'Operaciones a realizar',
+              icono: Icons.list_alt_rounded,
+              child: operacionesOt.isEmpty
+                  ? _buildVacio('Esta OT no tiene operaciones detalladas')
+                  : Column(
+                      children: operacionesOt.map((o) => _buildFilaOperacion(o)).toList(),
+                    ),
+            ),
+            const SizedBox(height: 16),
+            _buildSeccion(
+              titulo: 'Personal asignado',
+              icono: Icons.groups_outlined,
+              child: personalOt.isEmpty
+                  ? _buildVacio('Sin personal asignado en esta OT')
+                  : Column(
+                      children: personalOt.map((p) => _buildFilaPersonal(p)).toList(),
+                    ),
+            ),
+            const SizedBox(height: 16),
             _buildSeccion(
               titulo: 'Tareas de mantenimiento',
               icono: Icons.checklist_rtl,
@@ -472,6 +505,93 @@ class _FichaTecnicaScreenState extends State<FichaTecnicaScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Text(texto, style: TextStyle(color: Colors.grey.shade500, fontStyle: FontStyle.italic)),
+    );
+  }
+
+  Widget _buildFilaOperacion(dynamic o) {
+    final herramientas = o['herramientas'] as String?;
+    final repuestos = o['repuestos'] as String?;
+    final observaciones = o['observaciones'] as String?;
+    final tieneExtras = (herramientas?.isNotEmpty ?? false) ||
+        (repuestos?.isNotEmpty ?? false) ||
+        (observaciones?.isNotEmpty ?? false);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: _colorFondo,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 22,
+            height: 22,
+            margin: const EdgeInsets.only(top: 1),
+            decoration: BoxDecoration(color: _colorPrimario.withOpacity(0.1), shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: Text(
+              '${o['orden'] ?? ''}',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _colorPrimario),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(o['operacion'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                if (tieneExtras) const SizedBox(height: 4),
+                if (herramientas?.isNotEmpty ?? false)
+                  Text('Herramientas: $herramientas', style: TextStyle(color: Colors.grey.shade600, fontSize: 11.5)),
+                if (repuestos?.isNotEmpty ?? false)
+                  Text('Repuestos: $repuestos', style: TextStyle(color: Colors.grey.shade600, fontSize: 11.5)),
+                if (observaciones?.isNotEmpty ?? false)
+                  Text('Obs: $observaciones', style: TextStyle(color: Colors.grey.shade600, fontSize: 11.5)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilaPersonal(dynamic p) {
+    final hrsNormales = p['hrs_normales'];
+    final hrsExtra = p['hrs_extra'];
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: _colorFondo,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(color: Colors.purple.shade50, borderRadius: BorderRadius.circular(8)),
+            child: Icon(Icons.person_outline, size: 16, color: Colors.purple.shade700),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(p['nombre'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                const SizedBox(height: 2),
+                Text(
+                  'Hrs. normales: ${hrsNormales ?? 0} · Hrs. extra: ${hrsExtra ?? 0}',
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 

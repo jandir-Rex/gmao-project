@@ -65,6 +65,19 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
         _passwordController.text.trim(),
       );
 
+      final rol = data['usuario']['rol'] as String?;
+
+      // Esta app es solo para tecnicos en campo. Admin y Almacenero
+      // usan el panel web, no deben poder entrar aqui.
+      if (rol != 'Tecnico') {
+        await ApiService.logout();
+        if (!mounted) return;
+        setState(() {
+          _error = 'Esta aplicación es solo para técnicos. Usa el panel web con tu cuenta.';
+        });
+        return;
+      }
+
       if (!mounted) return;
 
       Navigator.of(context).pushReplacement(

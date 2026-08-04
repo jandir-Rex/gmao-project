@@ -177,4 +177,9 @@ class ApiService {
     final data = await get('/tareas-catalogo/$idTarea/actividades');
     return data as Map<String, dynamic>;
   }
+
+  static Future<List<dynamic>> todasLasActividades() async {
+    final data = await get('/tareas-catalogo/actividades-todas');
+    return data as List<dynamic>;
+  }
 }
