@@ -37,21 +37,31 @@ export default function ListaTrabajosPage() {
   const [tareaEditando, setTareaEditando] = useState(null);
 
   const [mostrarBotonArriba, setMostrarBotonArriba] = useState(false);
+  const raizRef = useRef(null);
 
   useEffect(() => {
     cargarTareas();
   }, []);
 
   useEffect(() => {
+    // El scroll real no ocurre en `window`: AppLayout envuelve el contenido
+    // en un div con su propio overflow-y-auto (para que el sidebar quede fijo).
+    // Por eso escuchamos el scroll de ese contenedor padre, no el de window.
+    const contenedor = raizRef.current?.parentElement;
+    if (!contenedor) return;
+
     function manejarScroll() {
-      setMostrarBotonArriba(window.scrollY > 300);
+      setMostrarBotonArriba(contenedor.scrollTop > 300);
     }
-    window.addEventListener('scroll', manejarScroll);
-    return () => window.removeEventListener('scroll', manejarScroll);
+    contenedor.addEventListener('scroll', manejarScroll);
+    return () => contenedor.removeEventListener('scroll', manejarScroll);
   }, []);
 
   function irArriba() {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const contenedor = raizRef.current?.parentElement;
+    if (contenedor) {
+      contenedor.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 
   async function cargarTareas() {
@@ -113,7 +123,7 @@ export default function ListaTrabajosPage() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen" style={{ background: p.fondoPagina }}>
+      <div ref={raizRef} className="min-h-screen" style={{ background: p.fondoPagina }}>
         <header className={`relative px-6 py-4 flex items-center justify-between border-b ${p.borde}`}>
           <div className="absolute bottom-0 left-0 w-full h-[2px]" style={{ background: p.lineaAcento }} />
           <div className="flex items-center gap-3">
