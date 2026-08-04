@@ -37,3 +37,12 @@
     margin: 1cm;
   }
 }
+
+/* Oculta la barra de scroll visualmente, sin quitar el scroll funcional */
+.scrollbar-hidden {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE y Edge viejo */
+}
+.scrollbar-hidden::-webkit-scrollbar {
+  display: none; /* Chrome, Edge, Safari */
+}

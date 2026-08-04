@@ -21,9 +21,9 @@ const VACIO = {
 };
 
 // Uso:
-// Crear: <TareaCatalogoModal tarea={null} maquina={m} onClose={...} onGuardado={...} />
-// Editar: <TareaCatalogoModal tarea={tareaConActividades} maquina={m} onClose={...} onGuardado={...} />
-export default function TareaCatalogoModal({ tarea, maquina, onClose, onGuardado }) {
+// Crear: <TareaCatalogoModal tarea={null} onClose={...} onGuardado={...} />
+// Editar: <TareaCatalogoModal tarea={tareaConActividades} onClose={...} onGuardado={...} />
+export default function TareaCatalogoModal({ tarea, onClose, onGuardado }) {
   const esEdicion = Boolean(tarea?.id_tarea);
   const p = usePaleta();
   const campoBase = `w-full px-3 py-2.5 rounded-xl border ${p.inputBorde} ${p.inputFondo} ${p.inputTexto} focus:border-[#7C3AED] outline-none text-sm transition`;
@@ -89,7 +89,7 @@ export default function TareaCatalogoModal({ tarea, maquina, onClose, onGuardado
       if (esEdicion) {
         await api.put(`/tareas-catalogo/${tarea.id_tarea}`, payload);
       } else {
-        await api.post('/tareas-catalogo', { ...payload, id_maquina: maquina.id_maquina });
+        await api.post('/tareas-catalogo', payload);
       }
       onGuardado();
     } catch (err) {
@@ -109,12 +109,9 @@ export default function TareaCatalogoModal({ tarea, maquina, onClose, onGuardado
             <div className={`w-8 h-8 rounded-lg ${p.tarjeta} flex items-center justify-center`}>
               <ClipboardList size={15} className={p.textoPrincipal} />
             </div>
-            <div>
-              <h2 className={`text-lg font-bold ${p.textoPrincipal} leading-tight`}>
-                {esEdicion ? 'Editar tarea' : 'Nueva tarea'}
-              </h2>
-              <p className={`text-xs ${p.textoTerciario}`}>{maquina.nombre}</p>
-            </div>
+            <h2 className={`text-lg font-bold ${p.textoPrincipal} leading-tight`}>
+              {esEdicion ? 'Editar tarea' : 'Nueva tarea'}
+            </h2>
           </div>
           <button onClick={onClose} className={`${p.textoTerciario} ${p.hoverTexto}`}>
             <X size={20} />
@@ -125,7 +122,9 @@ export default function TareaCatalogoModal({ tarea, maquina, onClose, onGuardado
           <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={`block text-sm font-medium ${p.textoSecundario} mb-1`}>Código</label>
+                <label className={`block text-sm font-medium ${p.textoSecundario} mb-1`}>
+                  Código <span className="text-red-500">*</span>
+                </label>
                 <input
                   type="text"
                   value={form.codigo}

@@ -104,7 +104,7 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
   Future<void> _cargarCatalogo() async {
     setState(() => _cargandoCatalogo = true);
     try {
-      final data = await ApiService.listaTrabajoMaquina(widget.idMaquina);
+      final data = await ApiService.listaTrabajo();
       if (!mounted) return;
       setState(() => _catalogoCompleto = data);
     } catch (_) {

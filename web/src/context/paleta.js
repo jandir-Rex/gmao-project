@@ -5,7 +5,7 @@ import { useTheme } from './ThemeContext';
 // sin tener que reescribir el JSX.
 const PALETAS = {
   oscuro: {
-    fondoPagina: 'linear-gradient(160deg, #1A1030 0%, #0B0B14 45%, #000000 100%)',
+    fondoPagina: 'linear-gradient(160deg, #101B2D 0%, #0B0B14 45%, #000000 100%)',
     fondoSidebar: 'linear-gradient(160deg, #1A2B45 0%, #0B1420 60%, #000000 100%)',
     tarjeta: 'bg-white/5',
     tarjetaHover: 'hover:bg-white/[0.07]',
@@ -21,15 +21,15 @@ const PALETAS = {
     colorScheme: '[color-scheme:dark]',
     hoverFondo: 'hover:bg-white/10',
     hoverTexto: 'hover:text-white', // clase COMPLETA y literal (Tailwind no genera hover:${var})
-    modalFondo: 'bg-[#15111F]',
-    lineaAcento: 'linear-gradient(to right, #7C3AED, #4C1D95, transparent)',
-    botonPrimario: 'linear-gradient(135deg, #7C3AED, #4C1D95)',
-    sombraBotonPrimario: '0 2px 10px rgba(124,58,237,0.4)',
+    modalFondo: 'bg-[#11151F]',
+    lineaAcento: 'linear-gradient(to right, #2C5282, #1E3A5F, transparent)',
+    botonPrimario: 'linear-gradient(135deg, #2C5282, #1E3A5F)',
+    sombraBotonPrimario: '0 2px 10px rgba(30,58,95,0.4)',
     optionBg: 'bg-[#0B0B14]',
   },
   claro: {
-    fondoPagina: 'linear-gradient(160deg, #F5F3FF 0%, #FFFFFF 45%, #F8FAFC 100%)',
-    fondoSidebar: 'linear-gradient(160deg, #EEF2FF 0%, #FFFFFF 60%, #F1F5F9 100%)',
+    fondoPagina: 'linear-gradient(160deg, #EFF4FA 0%, #FFFFFF 45%, #F8FAFC 100%)',
+    fondoSidebar: 'linear-gradient(160deg, #E6EDF7 0%, #FFFFFF 60%, #F1F5F9 100%)',
     tarjeta: 'bg-white',
     tarjetaHover: 'hover:bg-gray-50',
     borde: 'border-gray-200',
@@ -45,9 +45,9 @@ const PALETAS = {
     hoverFondo: 'hover:bg-gray-100',
     hoverTexto: 'hover:text-gray-900', // clase COMPLETA y literal
     modalFondo: 'bg-white',
-    lineaAcento: 'linear-gradient(to right, #7C3AED, #C4B5FD, transparent)',
-    botonPrimario: 'linear-gradient(135deg, #7C3AED, #6D28D9)',
-    sombraBotonPrimario: '0 2px 10px rgba(124,58,237,0.25)',
+    lineaAcento: 'linear-gradient(to right, #2C5282, #90A9C7, transparent)',
+    botonPrimario: 'linear-gradient(135deg, #2C5282, #1E3A5F)',
+    sombraBotonPrimario: '0 2px 10px rgba(30,58,95,0.25)',
     optionBg: 'bg-white',
   },
 };

@@ -1,14 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const {
-  listarPorMaquina,
+  listarTodas,
   obtenerActividades,
   crearTarea,
   editarTarea,
   eliminarTarea,
 } = require('../controllers/tareasCatalogo.controller');
 
-router.get('/maquina/:id_maquina', listarPorMaquina);
+router.get('/', listarTodas);
 router.get('/:id/actividades', obtenerActividades);
 router.post('/', crearTarea);
 router.put('/:id', editarTarea);

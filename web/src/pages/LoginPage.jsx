@@ -6,7 +6,11 @@ import { login } from '../services/api';
 // TODO: reemplaza esta URL por la que copiaste de Spline (Exportar -> Code Export -> React)
 // Recuerda: en el editor de Spline, pon el fondo de la escena en "Transparente",
 // y sube la calidad de renderizado / desactiva "Optimizar para rendimiento".
-const SPLINE_SCENE_URL = 'https://prod.spline.design/EMf6UweplSaZmaUq/scene.splinecode';
+const SPLINE_SCENE_URL = 'https://prod.spline.design/eNLvKLneW99MvkbB/scene.splinecode';
+
+// Azul acero del sistema (coincide con AppLayout y paleta.js)
+const COLOR_ACENTO = '#2C5282';
+const COLOR_ACENTO_CLARO = '#5B84B1';
 
 // A donde mandamos a cada rol despues de iniciar sesion
 const RUTA_POR_ROL = {
@@ -81,7 +85,7 @@ export default function LoginPage() {
           <div
             className="w-[600px] h-[600px] rounded-full animate-[pulseGlow_5s_ease-in-out_infinite]"
             style={{
-              background: 'radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%)',
+              background: `radial-gradient(circle, ${COLOR_ACENTO}26 0%, transparent 70%)`,
             }}
           />
         </div>
@@ -89,7 +93,7 @@ export default function LoginPage() {
         <div
           className="absolute inset-0 transition-[background] duration-200 ease-out"
           style={{
-            background: `radial-gradient(circle at ${glowPos.x}% ${glowPos.y}%, rgba(255,255,255,0.12) 0%, transparent 60%)`,
+            background: `radial-gradient(circle at ${glowPos.x}% ${glowPos.y}%, ${COLOR_ACENTO_CLARO}20 0%, transparent 60%)`,
           }}
         />
 
@@ -97,12 +101,14 @@ export default function LoginPage() {
           {particulas.map((p) => (
             <span
               key={p.id}
-              className="absolute rounded-full bg-white/50"
+              className="absolute rounded-full"
               style={{
                 left: `${p.left}%`,
                 bottom: '-10px',
                 width: `${p.size}px`,
                 height: `${p.size}px`,
+                background: COLOR_ACENTO_CLARO,
+                opacity: 0.6,
                 animation: `floatParticle ${p.duration}s ease-in-out ${p.delay}s infinite`,
               }}
             />
@@ -114,7 +120,7 @@ export default function LoginPage() {
         {!robotListo && (
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="flex flex-col items-center gap-3">
-              <svg className="animate-spin text-white" width="32" height="32" viewBox="0 0 24 24" fill="none">
+              <svg className="animate-spin" width="32" height="32" viewBox="0 0 24 24" fill="none" style={{ color: COLOR_ACENTO_CLARO }}>
                 <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeOpacity="0.25" />
                 <path d="M22 12a10 10 0 0 1-10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
               </svg>
@@ -144,7 +150,10 @@ export default function LoginPage() {
       <div className="w-full md:w-[40%] flex items-center justify-center pl-14 pr-8 py-12 relative z-10">
         <div className="w-full max-w-sm animate-[fadeSlideUp_0.6s_ease-out]">
           <div className="mb-8 flex flex-col items-center gap-3 text-center">
-            <div className="w-11 h-11 rounded-xl border border-white flex items-center justify-center">
+            <div
+              className="w-11 h-11 rounded-xl flex items-center justify-center"
+              style={{ background: `linear-gradient(135deg, ${COLOR_ACENTO}, #1E3A5F)` }}
+            >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" />
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -165,7 +174,10 @@ export default function LoginPage() {
                 onChange={(e) => setCorreo(e.target.value)}
                 required
                 placeholder="nombre@empresa.com"
-                className="w-full px-3 py-2.5 bg-transparent border border-white/40 rounded-lg text-white placeholder:text-white/35 focus:border-white outline-none transition text-sm"
+                className="w-full px-3 py-2.5 bg-transparent border border-white/40 rounded-lg text-white placeholder:text-white/35 outline-none transition text-sm focus:shadow-[0_0_0_1px_var(--acento)]"
+                style={{ '--acento': COLOR_ACENTO_CLARO }}
+                onFocus={(e) => (e.target.style.borderColor = COLOR_ACENTO_CLARO)}
+                onBlur={(e) => (e.target.style.borderColor = '')}
               />
             </div>
 
@@ -177,7 +189,9 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="w-full px-3 py-2.5 pr-10 bg-transparent border border-white/40 rounded-lg text-white focus:border-white outline-none transition text-sm"
+                  className="w-full px-3 py-2.5 pr-10 bg-transparent border border-white/40 rounded-lg text-white outline-none transition text-sm"
+                  onFocus={(e) => (e.target.style.borderColor = COLOR_ACENTO_CLARO)}
+                  onBlur={(e) => (e.target.style.borderColor = '')}
                 />
                 <button
                   type="button"
@@ -206,11 +220,16 @@ export default function LoginPage() {
                   type="checkbox"
                   checked={recordarme}
                   onChange={(e) => setRecordarme(e.target.checked)}
-                  className="w-4 h-4 rounded accent-white cursor-pointer"
+                  className="w-4 h-4 rounded cursor-pointer"
+                  style={{ accentColor: COLOR_ACENTO_CLARO }}
                 />
                 Recordarme
               </label>
-              <button type="button" className="text-white hover:text-white/70 transition underline underline-offset-2">
+              <button
+                type="button"
+                className="transition underline underline-offset-2"
+                style={{ color: COLOR_ACENTO_CLARO }}
+              >
                 ¿Olvidaste tu contraseña?
               </button>
             </div>
@@ -224,7 +243,8 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={cargando}
-              className="w-full py-3.5 rounded-xl border border-white bg-transparent hover:bg-white/10 active:scale-[0.98] disabled:opacity-50 text-white font-semibold transition-all mt-2"
+              className="w-full py-3.5 rounded-xl active:scale-[0.98] disabled:opacity-50 text-white font-semibold transition-all mt-2"
+              style={{ background: `linear-gradient(135deg, ${COLOR_ACENTO}, #1E3A5F)` }}
             >
               {cargando ? (
                 <span className="flex items-center justify-center gap-2">
@@ -251,7 +271,8 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={irARegistro}
-              className="text-white underline underline-offset-2 hover:text-white/70 transition"
+              className="underline underline-offset-2 transition hover:opacity-80"
+              style={{ color: COLOR_ACENTO_CLARO }}
             >
               Regístrate
             </button>

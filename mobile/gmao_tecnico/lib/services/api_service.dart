@@ -1,3 +1,4 @@
+
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -167,8 +168,8 @@ class ApiService {
     await post('/planificaciones', body);
   }
 
-  static Future<List<dynamic>> listaTrabajoMaquina(String idMaquina) async {
-    final data = await get('/tareas-catalogo/maquina/$idMaquina');
+  static Future<List<dynamic>> listaTrabajo() async {
+    final data = await get('/tareas-catalogo');
     return data as List<dynamic>;
   }
 
