@@ -78,7 +78,7 @@ async function listarAlmacen(req, res) {
 async function bajoStock(req, res) {
   try {
     const [rows] = await pool.query(
-      'SELECT * FROM almacen WHERE stock_actual <= stock_minimo ORDER BY stock_actual ASC'
+      'SELECT * FROM almacen WHERE stock_actual <= stock_minimo AND es_herramienta = 0 ORDER BY stock_actual ASC'
     );
     res.json(rows);
   } catch (error) {

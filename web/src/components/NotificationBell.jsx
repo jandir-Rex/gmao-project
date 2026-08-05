@@ -10,6 +10,7 @@ const ICONO_POR_TIPO = {
   planificacion_pendiente: '📋',
   chequeo_pendiente: '⏰',
   ot_completada: '✅',
+  herramienta_agotada: '🔧',
 };
 
 const INTERVALO_POLLING_MS = 15000;

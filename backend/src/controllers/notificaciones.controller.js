@@ -6,9 +6,9 @@ const pool = require('../config/db');
 // evita depender de un cron externo y nunca se desactualiza.
 // ============================================================
 async function sincronizar() {
-  // --- 1. Stock bajo ---
+  // --- 1. Stock bajo (solo repuestos/consumibles, no herramientas) ---
   const [bajoStock] = await pool.query(
-    'SELECT id_repuesto, descripcion, stock_actual, stock_minimo FROM almacen WHERE stock_actual <= stock_minimo'
+    'SELECT id_repuesto, descripcion, stock_actual, stock_minimo FROM almacen WHERE stock_actual <= stock_minimo AND es_herramienta = 0'
   );
   const idsBajoStock = bajoStock.map((r) => String(r.id_repuesto));
 
@@ -96,6 +96,36 @@ async function sincronizar() {
      SET n.resuelto = 1
      WHERE n.tipo = 'chequeo_pendiente' AND n.resuelto = 0 AND c.estado != 'Pendiente'`
   );
+
+  // --- 4. Herramientas agotadas (0 disponibles) ---
+  const [herramientasAgotadas] = await pool.query(
+    `SELECT id_repuesto, descripcion FROM almacen WHERE es_herramienta = 1 AND stock_actual <= 0`
+  );
+  const idsAgotadas = herramientasAgotadas.map((r) => String(r.id_repuesto));
+
+  for (const h of herramientasAgotadas) {
+    const [existe] = await pool.query(
+      `SELECT id_notificacion FROM notificaciones
+       WHERE tipo = 'herramienta_agotada' AND referencia_id = ? AND resuelto = 0`,
+      [String(h.id_repuesto)]
+    );
+    if (existe.length === 0) {
+      await pool.query(
+        `INSERT INTO notificaciones (tipo, titulo, mensaje, referencia_id, ruta_destino, rol_destino)
+         VALUES ('herramienta_agotada', 'Herramienta agotada', ?, ?, '/almacen', 'Administrador')`,
+        [`${h.descripcion}: 0 unidades disponibles (todas prestadas)`, String(h.id_repuesto)]
+      );
+    }
+  }
+  if (idsAgotadas.length > 0) {
+    await pool.query(
+      `UPDATE notificaciones SET resuelto = 1
+       WHERE tipo = 'herramienta_agotada' AND resuelto = 0 AND referencia_id NOT IN (?)`,
+      [idsAgotadas]
+    );
+  } else {
+    await pool.query(`UPDATE notificaciones SET resuelto = 1 WHERE tipo = 'herramienta_agotada' AND resuelto = 0`);
+  }
 }
 
 // ============================================================

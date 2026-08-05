@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api, { obtenerSesion } from '../services/api';
 import AppLayout from '../components/AppLayout';
+import ScrollToTopButton from '../components/ScrollToTopButton';
 import { usePaleta } from '../context/paleta';
 import {
   Wrench,
@@ -323,6 +324,8 @@ export default function HerramientasPendientesPage() {
           )}
         </main>
       </div>
+
+      <ScrollToTopButton />
     </AppLayout>
   );
 }
