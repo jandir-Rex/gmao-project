@@ -26,5 +26,6 @@ router.use('/checklist-plantillas', require('./checklistPlantillas.routes'));
 router.use('/planificaciones', require('./planificaciones.routes'));
 router.use('/historial', require('./historial.routes'));
 router.use('/tareas-catalogo', require('./tareasCatalogo.routes'));
+router.use('/notificaciones', permitirRoles('Administrador', 'Almacenero'), require('./notificaciones.routes'));
 
 module.exports = router;

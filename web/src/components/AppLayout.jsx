@@ -17,6 +17,7 @@ import {
   FileText,
   Calendar,
 } from 'lucide-react';
+import NotificationBell from './NotificationBell';
 
 const COLOR_ACENTO = '#1E3A5F'; // azul acero industrial
 const COLOR_ACENTO_CLARO = '#5B84B1'; // version clara para iconos activos
@@ -91,7 +92,7 @@ export default function AppLayout({ children }) {
           style={{ background: `radial-gradient(circle, ${COLOR_ACENTO}40 0%, transparent 70%)` }}
         />
 
-        <div className={`px-5 py-5 flex items-center gap-3 border-b ${p.borde} relative shrink-0`}>
+        <div className={`px-5 py-5 flex items-center gap-2 border-b ${p.borde} relative shrink-0`}>
           <div
             className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
             style={{ background: COLOR_ACENTO }}
@@ -102,6 +103,9 @@ export default function AppLayout({ children }) {
             <p className="text-sm font-bold leading-tight">GMAO</p>
             <p className={`text-[11px] ${p.textoTerciario}`}>Panel de gestión</p>
           </div>
+
+          {/* Campanita: en el flujo normal, entre el logo y el tema, sin pisar nada */}
+          <NotificationBell />
 
           {/* Botón de alternar tema */}
           <button

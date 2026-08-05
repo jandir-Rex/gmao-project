@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { crearNotificacionEvento } = require('./notificaciones.controller');
 
 async function agendaTecnico(req, res) {
   const { id } = req.params;
@@ -327,6 +328,21 @@ async function completarOt(req, res) {
     );
     await connection.query(`UPDATE maquinas SET estado = 'Operativo' WHERE id_maquina = ?`, [id_maquina]);
     await connection.commit();
+
+    // Notificación (después del commit, no debe tumbar la respuesta si falla)
+    try {
+      await crearNotificacionEvento({
+        tipo: 'ot_completada',
+        titulo: 'OT completada',
+        mensaje: `OT #${id} finalizada correctamente`,
+        referencia_id: String(id),
+        ruta_destino: '/ot',
+        rol_destino: 'Administrador',
+      });
+    } catch (notifError) {
+      console.error('Error al crear notificación de OT completada:', notifError);
+    }
+
     res.json({ mensaje: 'OT completada, stock descontado y maquina liberada' });
   } catch (error) {
     await connection.rollback();
