@@ -64,48 +64,65 @@ export default function MovimientosPage() {
   const salidas = movimientos.filter((m) => m.tipo_movimiento === 'Salida');
 
   function exportarPDF() {
-    const doc = new jsPDF();
-    const titulo = verTodos ? 'Reporte de movimientos - Historial completo' : `Reporte de movimientos - ${fecha}`;
+    try {
+      const doc = new jsPDF();
+      const titulo = verTodos ? 'Reporte de movimientos - Historial completo' : `Reporte de movimientos - ${fecha}`;
 
-    doc.setFontSize(14);
-    doc.setTextColor(30, 58, 95);
-    doc.text('GMAO · Reporte de Almacén', 14, 16);
-    doc.setFontSize(10);
-    doc.setTextColor(100);
-    doc.text(titulo, 14, 23);
-    doc.text(`Generado: ${new Date().toLocaleString('es-PE')} · Por: ${sesion?.nombre || '—'}`, 14, 29);
+      doc.setFontSize(14);
+      doc.setTextColor(30, 58, 95);
+      doc.text('GMAO · Reporte de Almacén', 14, 16);
+      doc.setFontSize(10);
+      doc.setTextColor(100);
+      doc.text(titulo, 14, 23);
+      doc.text(`Generado: ${new Date().toLocaleString('es-PE')} · Por: ${sesion?.nombre || '—'}`, 14, 29);
 
-    doc.setFontSize(10);
-    doc.setTextColor(30, 58, 95);
-    doc.text(`Entradas: ${entradas.length}   |   Salidas: ${salidas.length}   |   Total: ${movimientos.length}`, 14, 37);
+      doc.setFontSize(10);
+      doc.setTextColor(30, 58, 95);
+      doc.text(`Entradas: ${entradas.length}   |   Salidas: ${salidas.length}   |   Total: ${movimientos.length}`, 14, 37);
 
-    const filas = movimientos.map((m) => {
-      const { fecha: f, hora } = formatearFechaHora(m.fecha);
-      return [
-        f,
-        hora,
-        m.tipo_movimiento,
-        m.descripcion_repuesto,
-        m.cantidad,
-        m.nombre_usuario,
-        m.nro_ot ? `OT #${m.nro_ot}` : (m.motivo || '—'),
-      ];
-    });
+      const filas = movimientos.map((m) => {
+        const { fecha: f, hora } = formatearFechaHora(m.fecha);
+        return [
+          f,
+          hora,
+          m.tipo_movimiento,
+          m.descripcion_repuesto,
+          m.cantidad,
+          m.nombre_usuario,
+          m.nro_ot ? `OT #${m.nro_ot}` : (m.motivo || '—'),
+        ];
+      });
 
-    autoTable(doc, {
-      startY: 43,
-      head: [['Fecha', 'Hora', 'Tipo', 'Repuesto', 'Cant.', 'Responsable', 'Motivo / OT']],
-      body: filas,
-      styles: { fontSize: 8, cellPadding: 2.5 },
-      headStyles: { fillColor: [30, 58, 95], textColor: 255 },
-      alternateRowStyles: { fillColor: [245, 247, 250] },
-      columnStyles: { 4: { halign: 'center' } },
-    });
+      autoTable(doc, {
+        startY: 43,
+        head: [['Fecha', 'Hora', 'Tipo', 'Repuesto', 'Cant.', 'Responsable', 'Motivo / OT']],
+        body: filas,
+        styles: { fontSize: 8, cellPadding: 2.5 },
+        headStyles: { fillColor: [30, 58, 95], textColor: 255 },
+        alternateRowStyles: { fillColor: [245, 247, 250] },
+        columnStyles: { 4: { halign: 'center' } },
+      });
 
-    const nombreArchivo = verTodos
-      ? 'reporte_movimientos_completo.pdf'
-      : `reporte_movimientos_${fecha}.pdf`;
-    doc.save(nombreArchivo);
+      const nombreArchivo = verTodos
+        ? 'reporte_movimientos_completo.pdf'
+        : `reporte_movimientos_${fecha}.pdf`;
+
+      // Se usa descarga manual (Blob + <a download>) en vez de doc.save()
+      // interno de jsPDF: en este entorno, algo bloqueaba en silencio el
+      // metodo de descarga interno de la libreria. Este patron sí funciona.
+      const blob = doc.output('blob');
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = nombreArchivo;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error al exportar PDF:', error);
+      alert('Error al generar el PDF: ' + error.message);
+    }
   }
 
   return (
