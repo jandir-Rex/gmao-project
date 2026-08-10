@@ -266,17 +266,7 @@ export default function LoginPage() {
             <div className="flex-1 h-px bg-white/15" />
           </div>
 
-          <p className="text-center text-sm text-white/60 mt-5">
-            ¿No tienes cuenta?{' '}
-            <button
-              type="button"
-              onClick={irARegistro}
-              className="underline underline-offset-2 transition hover:opacity-80"
-              style={{ color: COLOR_ACENTO_CLARO }}
-            >
-              Regístrate
-            </button>
-          </p>
+          
 
           <p className="text-center text-white/50 text-xs mt-6">
             Sistema de gestión de mantenimiento industrial
