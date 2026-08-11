@@ -6,3 +6,4 @@ npm-debug.log*
 uploads/*
 !uploads/maquinas/.gitkeep
 !uploads/almacen/.gitkeep
+certs/

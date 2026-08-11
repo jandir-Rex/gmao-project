@@ -136,7 +136,7 @@ async function listar(req, res) {
     await sincronizar();
     const { rol } = req.user;
     const [rows] = await pool.query(
-      `SELECT * FROM notificaciones WHERE rol_destino = ? ORDER BY leido ASC, created_at DESC LIMIT 50`,
+      `SELECT * FROM notificaciones WHERE rol_destino = ? AND resuelto = 0 ORDER BY leido ASC, created_at DESC LIMIT 50`,
       [rol]
     );
     res.json(rows);
@@ -154,7 +154,7 @@ async function contador(req, res) {
     await sincronizar();
     const { rol } = req.user;
     const [rows] = await pool.query(
-      `SELECT COUNT(*) AS total FROM notificaciones WHERE rol_destino = ? AND leido = 0`,
+      `SELECT COUNT(*) AS total FROM notificaciones WHERE rol_destino = ? AND leido = 0 AND resuelto = 0`,
       [rol]
     );
     res.json({ total: rows[0].total });

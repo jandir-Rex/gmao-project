@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { crearNotificacionEvento } = require('./notificaciones.controller');
 
 // ============================================================
 // POST /api/planificaciones
@@ -54,6 +55,10 @@ async function crearPlanificacion(req, res) {
       );
     }
 
+    // Detecta, ANTES de insertar, que repuestos vinculados al almacen no
+    // tienen stock suficiente. No bloquea el envio (es una propuesta),
+    // solo se usa despues del commit para notificar al Admin.
+    const repuestosConStockInsuficiente = [];
     if (repuestos?.length) {
       const valores = repuestos.map((r) => [
         id_planificacion, r.id_repuesto || null, r.descripcion, Number(r.cantidad) || 0, Number(r.costo) || 0,
@@ -62,6 +67,21 @@ async function crearPlanificacion(req, res) {
         'INSERT INTO planificacion_repuestos (id_planificacion, id_repuesto, descripcion, cantidad, costo) VALUES ?',
         [valores]
       );
+
+      for (const r of repuestos) {
+        if (!r.id_repuesto) continue; // repuesto de texto libre, no vinculado al almacen
+        const [[almacenRow]] = await conn.query(
+          'SELECT descripcion, stock_actual FROM almacen WHERE id_repuesto = ?',
+          [r.id_repuesto]
+        );
+        if (almacenRow && almacenRow.stock_actual < (Number(r.cantidad) || 0)) {
+          repuestosConStockInsuficiente.push({
+            descripcion: almacenRow.descripcion,
+            solicitado: Number(r.cantidad) || 0,
+            disponible: almacenRow.stock_actual,
+          });
+        }
+      }
     }
 
     if (personal?.length) {
@@ -75,7 +95,32 @@ async function crearPlanificacion(req, res) {
     }
 
     await conn.commit();
-    res.status(201).json({ id_planificacion, mensaje: 'Planificación creada correctamente' });
+
+    // Notificacion al Admin si algun repuesto no tiene stock suficiente
+    // (no bloqueante: si esto falla, la planificacion ya se guardo bien)
+    if (repuestosConStockInsuficiente.length > 0) {
+      try {
+        const detalle = repuestosConStockInsuficiente
+          .map((r) => `${r.descripcion} (pide ${r.solicitado}, hay ${r.disponible})`)
+          .join('; ');
+        await crearNotificacionEvento({
+          tipo: 'planificacion_stock_insuficiente',
+          titulo: 'Planificación con stock insuficiente',
+          mensaje: `${nombre_trabajo.trim()}: ${detalle}`,
+          referencia_id: String(id_planificacion),
+          ruta_destino: '/planificaciones',
+          rol_destino: 'Administrador',
+        });
+      } catch (notifError) {
+        console.error('Error al crear notificación de stock insuficiente:', notifError);
+      }
+    }
+
+    res.status(201).json({
+      id_planificacion,
+      mensaje: 'Planificación creada correctamente',
+      repuestos_sin_stock: repuestosConStockInsuficiente,
+    });
   } catch (error) {
     await conn.rollback();
     console.error(error);
@@ -105,7 +150,11 @@ async function obtenerPlanificacion(req, res) {
       'SELECT * FROM planificacion_actividades WHERE id_planificacion = ? ORDER BY orden ASC', [id]
     );
     const [repuestos] = await pool.query(
-      'SELECT * FROM planificacion_repuestos WHERE id_planificacion = ?', [id]
+      `SELECT pr.*, a.stock_actual
+       FROM planificacion_repuestos pr
+       LEFT JOIN almacen a ON a.id_repuesto = pr.id_repuesto
+       WHERE pr.id_planificacion = ?`,
+      [id]
     );
     const [personal] = await pool.query(
       'SELECT * FROM planificacion_personal WHERE id_planificacion = ?', [id]
@@ -150,6 +199,11 @@ async function listarPlanificaciones(req, res) {
 // PUT /api/planificaciones/:id/estado
 // El Admin aprueba o rechaza (vuelve a Pendiente con nota implicita en frontend)
 // body: { estado: 'Completada' | 'Pendiente' }
+//
+// Al APROBAR (estado='Completada'), se valida que todos los repuestos
+// vinculados al almacen tengan stock suficiente. Si falta stock en
+// cualquiera, se rechaza con 409 y el detalle de que repuesto(s) fallan,
+// para que el Admin lo vea antes de continuar.
 // ============================================================
 async function cambiarEstadoPlanificacion(req, res) {
   try {
@@ -158,6 +212,33 @@ async function cambiarEstadoPlanificacion(req, res) {
 
     if (!['Pendiente', 'Completada'].includes(estado)) {
       return res.status(400).json({ error: 'Estado inválido' });
+    }
+
+    if (estado === 'Completada') {
+      const [repuestos] = await pool.query(
+        `SELECT pr.cantidad, a.id_repuesto, a.descripcion, a.stock_actual
+         FROM planificacion_repuestos pr
+         JOIN almacen a ON a.id_repuesto = pr.id_repuesto
+         WHERE pr.id_planificacion = ? AND pr.id_repuesto IS NOT NULL`,
+        [id]
+      );
+
+      const sinStock = repuestos.filter((r) => r.stock_actual < r.cantidad);
+      if (sinStock.length > 0) {
+        const detalle = sinStock
+          .map((r) => `${r.descripcion} (pide ${r.cantidad}, hay ${r.stock_actual})`)
+          .join('; ');
+        return res.status(409).json({
+          error: `No se puede aprobar: stock insuficiente en ${sinStock.length} repuesto(s)`,
+          detalle,
+          repuestos_sin_stock: sinStock.map((r) => ({
+            id_repuesto: r.id_repuesto,
+            descripcion: r.descripcion,
+            solicitado: r.cantidad,
+            disponible: r.stock_actual,
+          })),
+        });
+      }
     }
 
     const [result] = await pool.query(

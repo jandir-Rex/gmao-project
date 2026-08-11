@@ -313,15 +313,43 @@ async function completarOt(req, res) {
     }
 
     const id_maquina = otRows[0].id_maquina;
-    const [repuestos] = await connection.query('SELECT id_repuesto, cantidad_usada FROM ot_repuestos WHERE nro_ot = ?', [id]);
+    const [repuestos] = await connection.query(
+      `SELECT otr.id_repuesto, otr.cantidad_usada, a.descripcion, a.stock_actual
+       FROM ot_repuestos otr
+       JOIN almacen a ON a.id_repuesto = otr.id_repuesto
+       WHERE otr.nro_ot = ?
+       FOR UPDATE`,
+      [id]
+    );
+
+    // Discrepancias: el tecnico reporto mas de lo que el sistema tenia
+    // registrado como disponible. No se bloquea el cierre (la reparacion
+    // ya ocurrio en la realidad), pero se deja registro para que
+    // Almacen/Admin investiguen (conteo fisico desactualizado, robo,
+    // salida no registrada, etc).
+    const discrepancias = [];
+
     for (const r of repuestos) {
+      const nuevoStock = Math.max(0, r.stock_actual - r.cantidad_usada);
+      if (r.stock_actual < r.cantidad_usada) {
+        discrepancias.push({
+          id_repuesto: r.id_repuesto,
+          descripcion: r.descripcion,
+          solicitado: r.cantidad_usada,
+          disponible_antes: r.stock_actual,
+        });
+      }
+
       await connection.query(
         `INSERT INTO movimientos_almacen (id_repuesto, tipo_movimiento, cantidad, id_usuario, nro_ot, motivo)
          VALUES (?, 'Salida', ?, ?, ?, 'Consumo OT')`,
         [r.id_repuesto, r.cantidad_usada, id_usuario, id]
       );
-      await connection.query(`UPDATE almacen SET stock_actual = stock_actual - ? WHERE id_repuesto = ?`, [r.cantidad_usada, r.id_repuesto]);
+      // Nunca queda negativo: se topa en 0, el consumo real queda
+      // igual registrado en movimientos_almacen para trazabilidad.
+      await connection.query(`UPDATE almacen SET stock_actual = ? WHERE id_repuesto = ?`, [nuevoStock, r.id_repuesto]);
     }
+
     await connection.query(
       `UPDATE ot SET estado = 'Completada', fecha_termino = NOW(), horas_normales = ?, horas_extra = ?, costos_terceros = ? WHERE nro_ot = ?`,
       [horas_normales || null, horas_extra || null, costos_terceros || 0, id]
@@ -329,7 +357,7 @@ async function completarOt(req, res) {
     await connection.query(`UPDATE maquinas SET estado = 'Operativo' WHERE id_maquina = ?`, [id_maquina]);
     await connection.commit();
 
-    // Notificación (después del commit, no debe tumbar la respuesta si falla)
+    // Notificacion de OT completada (ya existente)
     try {
       await crearNotificacionEvento({
         tipo: 'ot_completada',
@@ -341,6 +369,35 @@ async function completarOt(req, res) {
       });
     } catch (notifError) {
       console.error('Error al crear notificación de OT completada:', notifError);
+    }
+
+    // Notificacion NUEVA de discrepancia de inventario, si aplica.
+    // Va tanto a Admin como a Almacenero, porque es justo el tipo de
+    // cosa que Almacen necesita investigar en el conteo fisico.
+    if (discrepancias.length > 0) {
+      try {
+        const detalle = discrepancias
+          .map((d) => `${d.descripcion}: pidió ${d.solicitado}, había ${d.disponible_antes}`)
+          .join('; ');
+        await crearNotificacionEvento({
+          tipo: 'discrepancia_stock',
+          titulo: 'Discrepancia de inventario en OT completada',
+          mensaje: `OT #${id}: ${detalle}`,
+          referencia_id: String(id),
+          ruta_destino: '/almacen',
+          rol_destino: 'Administrador',
+        });
+        await crearNotificacionEvento({
+          tipo: 'discrepancia_stock',
+          titulo: 'Discrepancia de inventario en OT completada',
+          mensaje: `OT #${id}: ${detalle}`,
+          referencia_id: String(id),
+          ruta_destino: '/almacen',
+          rol_destino: 'Almacenero',
+        });
+      } catch (notifError) {
+        console.error('Error al crear notificación de discrepancia de stock:', notifError);
+      }
     }
 
     res.json({ mensaje: 'OT completada, stock descontado y maquina liberada' });
