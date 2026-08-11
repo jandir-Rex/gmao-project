@@ -195,6 +195,60 @@ async function eliminarTarea(req, res) {
   }
 }
 
+// ============================================================
+// POST /api/tareas-catalogo/seed
+// Carga las tareas estandar del catalogo de mantenimiento electrohidraulico
+// y electroneumatico. Idempotente por codigo (UNIQUE): si el codigo ya
+// existe, se salta sin error.
+// ============================================================
+async function seedTareasCatalogo(req, res) {
+  const tareas = [
+    ['RC-001', 'Limpieza: Mesas de trabajo y área de operación.', 'Limpieza', 'Diaria', 20, 'Operario'],
+    ['RC-002', 'Limpieza: Componentes hidráulicos (válvulas, cilindros y electroválvulas).', 'Limpieza', 'Diaria', 15, 'Operario'],
+    ['RC-003', 'Limpieza: Mangueras y conexiones hidráulicas.', 'Limpieza', 'Semanal', 30, 'Operario'],
+    ['RC-004', 'Limpieza: Motor eléctrico.', 'Limpieza', 'Quincenal', 45, 'Mantenimiento'],
+    ['RC-005', 'Limpieza: Tablero eléctrico y componentes eléctricos.', 'Limpieza', 'Quincenal', 60, 'Mantenimiento'],
+    ['RC-006', 'Limpieza: Vitrinas, instrumentos y organización de herramientas.', 'Limpieza', 'Mensual', 30, 'Mantenimiento'],
+    ['RI-001', 'Inspección visual general del sistema electrohidráulico.', 'Inspección', 'Diaria', 15, 'Operario'],
+    ['RI-002', 'Inspección de componentes hidráulicos.', 'Inspección', 'Diaria', 15, 'Operario'],
+    ['RI-003', 'Inspección de válvulas hidráulicas.', 'Inspección', 'Semanal', 30, 'Mantenimiento'],
+    ['RI-004', 'Inspección de mangueras y organización.', 'Inspección', 'Diaria', 10, 'Operario'],
+    ['RA-001', 'Ajuste de válvulas manuales y electroválvulas.', 'Ajuste', 'Semanal', 20, 'Operario'],
+    ['RA-004', 'Ajuste de pernos de fijación y soportes.', 'Ajuste', 'Semanal', 30, 'Operario'],
+    ['RL-001', 'Lubricación de ruedas, elementos móviles y puntos de giro.', 'Lubricación', 'Mensual', 30, 'Mantenimiento'],
+    ['GC-001', 'Reparación de piezas oxidadas y tratamiento anticorrosivo.', 'Reparación', 'Quincenal', 120, 'Mantenimiento'],
+    ['RC-4060', 'Limpieza: Mesa de Trabajo', 'Limpieza', 'Diaria', 20, 'Operario'],
+    ['RC-4175', 'Reparación (electroneumática): componentes según diagnóstico.', 'Reparación', 'Quincenal', 45, 'Mantenimiento'],
+    ['RL-2020', 'Inspección/limpieza: Componentes Neumáticos', 'Lubricación', 'Diaria', 10, 'Operario'],
+    ['RA-3010', 'Inspección/limpieza: componentes de ajuste neumático.', 'Ajuste', 'Semanal', 10, 'Operario'],
+    ['RA-3020', 'Limpieza: sistema de ajuste neumático.', 'Ajuste', 'Mensual', 30, 'Mantenimiento'],
+    ['RI-1001', 'Inspección: sistema electroneumático general.', 'Inspección', 'Diaria', 5, 'Operario'],
+    ['RI-1005', 'Inspección / limpieza de ruedas: Lubricación', 'Inspección', 'Semanal', 30, 'Mantenimiento'],
+    ['GC-7060', 'Reparación general del módulo electroneumático.', 'Reparación', 'Anual', 960, 'Mantenimiento'],
+  ];
+
+  const creadas = [];
+  const saltadas = [];
+
+  for (const [codigo, nombre, tipo_trabajo, frecuencia, duracion, asignacion] of tareas) {
+    try {
+      await pool.query(
+        'INSERT INTO tareas_catalogo (codigo, nombre, tipo_trabajo, frecuencia, duracion_estimada_min, asignacion_default) VALUES (?, ?, ?, ?, ?, ?)',
+        [codigo, nombre, tipo_trabajo, frecuencia, duracion, asignacion]
+      );
+      creadas.push(codigo);
+    } catch (error) {
+      saltadas.push({ codigo, motivo: error.code === 'ER_DUP_ENTRY' ? 'ya existe' : error.message });
+    }
+  }
+
+  res.json({
+    mensaje: `${creadas.length} tareas creadas, ${saltadas.length} saltadas.`,
+    creadas,
+    saltadas,
+  });
+}
+
 module.exports = {
   listarTodas,
   obtenerActividades,
@@ -202,4 +256,5 @@ module.exports = {
   crearTarea,
   editarTarea,
   eliminarTarea,
+  seedTareasCatalogo,
 };

@@ -7,11 +7,13 @@ const {
   crearTarea,
   editarTarea,
   eliminarTarea,
+  seedTareasCatalogo,
 } = require('../controllers/tareasCatalogo.controller');
 
 router.get('/actividades-todas', listarActividadesTodas);
 router.get('/', listarTodas);
 router.get('/:id/actividades', obtenerActividades);
+router.post('/seed', seedTareasCatalogo);
 router.post('/', crearTarea);
 router.put('/:id', editarTarea);
 router.delete('/:id', eliminarTarea);
