@@ -6,8 +6,10 @@ const {
   listarPlanificaciones,
   cambiarEstadoPlanificacion,
   obtenerPorChequeo,
+  fixNombreTrabajo,
 } = require('../controllers/planificaciones.controller');
 
+router.post('/fix-nombre-trabajo', fixNombreTrabajo);
 router.post('/', crearPlanificacion);
 router.get('/', listarPlanificaciones);
 router.get('/chequeo/:id_chequeo', obtenerPorChequeo);

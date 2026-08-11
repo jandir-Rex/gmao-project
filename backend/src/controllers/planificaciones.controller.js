@@ -272,10 +272,28 @@ async function obtenerPorChequeo(req, res) {
   }
 }
 
+// ============================================================
+// POST /api/planificaciones/fix-nombre-trabajo
+// Amplia el limite de caracteres de nombre_trabajo. Endpoint temporal
+// de mantenimiento, no forma parte del flujo normal.
+// ============================================================
+async function fixNombreTrabajo(req, res) {
+  try {
+    await pool.query(
+      "ALTER TABLE planificaciones MODIFY COLUMN nombre_trabajo VARCHAR(500) NOT NULL"
+    );
+    res.json({ mensaje: 'Columna nombre_trabajo ampliada correctamente.' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al ampliar la columna', detalle: error.message });
+  }
+}
+
 module.exports = {
   crearPlanificacion,
   obtenerPlanificacion,
   listarPlanificaciones,
   cambiarEstadoPlanificacion,
   obtenerPorChequeo,
+  fixNombreTrabajo,
 };
