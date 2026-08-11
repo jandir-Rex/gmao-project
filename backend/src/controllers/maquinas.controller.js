@@ -83,7 +83,11 @@ async function crearMaquina(req, res) {
       en_pmp,
     } = req.body;
 
-    if (!id_maquina || !nombre || !id_ambiente) {
+    // Limpia espacios/tabs invisibles que puedan colarse por copy-paste
+    // o entrada manual (ej: 'ME002' vs '\tME002' rompen las busquedas exactas)
+    const idMaquinaLimpio = (id_maquina || '').trim();
+
+    if (!idMaquinaLimpio || !nombre || !id_ambiente) {
       connection.release();
       return res.status(400).json({ error: 'id_maquina, nombre e id_ambiente son obligatorios' });
     }
@@ -93,12 +97,12 @@ async function crearMaquina(req, res) {
     await connection.query(
       `INSERT INTO maquinas (id_maquina, nombre, id_ambiente, id_tipo_maquina, marca, modelo, estado, en_pmp)
        VALUES (?, ?, ?, ?, ?, ?, 'Operativo', ?)`,
-      [id_maquina, nombre, id_ambiente, id_tipo_maquina || null, marca || null, modelo || null, en_pmp ? 1 : 0]
+      [idMaquinaLimpio, nombre.trim(), id_ambiente, id_tipo_maquina || null, marca || null, modelo || null, en_pmp ? 1 : 0]
     );
 
     // Cada maquina nueva nace ya con su checklist estandar de 26 items,
     // sin depender de que alguien corra un script aparte despues.
-    const { totalItems } = await crearChecklistEstandarParaMaquina(connection, id_maquina);
+    const { totalItems } = await crearChecklistEstandarParaMaquina(connection, idMaquinaLimpio);
 
     await connection.commit();
     res.status(201).json({
