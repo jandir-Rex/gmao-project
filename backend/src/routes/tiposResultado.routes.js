@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
-const { listarTiposResultado } = require('../controllers/tiposResultado.controller');
+const { listarTiposResultado, seedTiposResultado } = require('../controllers/tiposResultado.controller');
 
 router.get('/', listarTiposResultado);
+router.post('/seed', seedTiposResultado);
 
 module.exports = router;
