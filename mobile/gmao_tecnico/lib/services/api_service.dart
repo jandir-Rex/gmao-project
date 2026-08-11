@@ -4,7 +4,8 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiService {
-  static const String baseUrl = 'http://localhost:4000/api';
+  static const String baseUrl = 'https://gmao-project-pjkp.onrender.com/api';
+
 
   static Future<Map<String, dynamic>> login(String correo, String password) async {
     final response = await http.post(

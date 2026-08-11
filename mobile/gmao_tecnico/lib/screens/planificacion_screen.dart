@@ -35,9 +35,14 @@ class _Repuesto {
   final costoCtrl = TextEditingController();
   double cantidad = 1;
   int? idRepuesto;
+  int? stockActual; // stock del repuesto vinculado, para mostrar aviso si no alcanza
+  int? stockMinimo;
   List<dynamic> resultados = [];
   bool buscando = false;
   Timer? _debounce;
+
+  bool get sinStockSuficiente =>
+      idRepuesto != null && stockActual != null && stockActual! < cantidad;
 
   void dispose() {
     descripcionCtrl.dispose();
@@ -168,6 +173,8 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
 
     if (r.idRepuesto != null) {
       r.idRepuesto = null;
+      r.stockActual = null;
+      r.stockMinimo = null;
     }
 
     if (texto.trim().length < 2) {
@@ -196,6 +203,12 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
     setState(() {
       r.descripcionCtrl.text = repuesto['descripcion'] ?? '';
       r.idRepuesto = repuesto['id_repuesto'];
+      r.stockActual = repuesto['stock_actual'] is int
+          ? repuesto['stock_actual']
+          : int.tryParse('${repuesto['stock_actual']}');
+      r.stockMinimo = repuesto['stock_minimo'] is int
+          ? repuesto['stock_minimo']
+          : int.tryParse('${repuesto['stock_minimo']}');
       r.resultados = [];
     });
     FocusScope.of(context).unfocus();
@@ -210,6 +223,11 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
       _personal.fold(0.0, (s, p) => s + (double.tryParse(p.costoCtrl.text) ?? 0));
 
   double get _costoTotal => _costoRepuestos + _costoPersonal;
+
+  // Repuestos vinculados al almacen cuyo stock no alcanza para lo pedido.
+  // Se muestra como aviso; NO bloquea el envio de la planificacion.
+  List<_Repuesto> get _repuestosSinStock =>
+      _repuestos.where((r) => r.sinStockSuficiente).toList();
 
   Future<void> _guardar() async {
     if (_nombreTrabajoCtrl.text.trim().isEmpty) {
@@ -267,8 +285,17 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
       await ApiService.crearPlanificacion(body);
 
       if (!mounted) return;
+      final huboAvisoStock = _repuestosSinStock.isNotEmpty;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Planificación enviada al administrador'), backgroundColor: Color(0xFF2E7D32)),
+        SnackBar(
+          content: Text(
+            huboAvisoStock
+                ? 'Planificación enviada. Se avisó al administrador sobre repuestos sin stock suficiente.'
+                : 'Planificación enviada al administrador',
+          ),
+          backgroundColor: huboAvisoStock ? const Color(0xFFB26A00) : const Color(0xFF2E7D32),
+          duration: const Duration(seconds: 4),
+        ),
       );
       Navigator.of(context).pop(true);
     } catch (e) {
@@ -314,6 +341,10 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
                 _buildBotonAgregarGrande('Agregar personal', _agregarPersonal),
                 const SizedBox(height: 20),
                 _buildResumenCostos(),
+                if (_repuestosSinStock.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _buildAvisoStockGlobal(),
+                ],
                 if (_error != null) ...[
                   const SizedBox(height: 12),
                   _buildErrorBox(),
@@ -676,6 +707,7 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
   Widget _buildTarjetaRepuesto(int i) {
     final r = _repuestos[i];
     final tieneVinculo = r.idRepuesto != null;
+    final sinStock = r.sinStockSuficiente;
 
     return _tarjetaBase(
       numero: i + 1,
@@ -702,14 +734,18 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
                       ),
                     )
                   : (tieneVinculo
-                      ? const Icon(Icons.check_circle_rounded, color: Color(0xFF2E7D32), size: 20)
+                      ? Icon(
+                          sinStock ? Icons.warning_rounded : Icons.check_circle_rounded,
+                          color: sinStock ? Colors.orange.shade700 : const Color(0xFF2E7D32),
+                          size: 20,
+                        )
                       : null),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             ),
             onChanged: (texto) => _onBuscarRepuesto(i, texto),
           ),
-          if (tieneVinculo)
+          if (tieneVinculo && !sinStock)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Row(
@@ -723,6 +759,7 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
                 ],
               ),
             ),
+          if (sinStock) _buildAvisoStockRepuesto(r),
           if (r.resultados.isNotEmpty) _buildResultadosBusqueda(i),
           const SizedBox(height: 10),
           Row(
@@ -737,6 +774,50 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
               const SizedBox(width: 16),
               _campoCosto(r.costoCtrl),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAvisoStockRepuesto(_Repuesto r) {
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.orange.shade50,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.orange.shade200),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.warning_amber_rounded, size: 15, color: Colors.orange.shade800),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              'Sin stock suficiente: hay ${r.stockActual} disponible(s), se está pidiendo ${r.cantidad.toStringAsFixed(0)}. Se puede enviar igual; se avisará al administrador.',
+              style: TextStyle(fontSize: 11, color: Colors.orange.shade800, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAvisoStockGlobal() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: Colors.orange.shade50, borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        children: [
+          Icon(Icons.warning_amber_rounded, color: Colors.orange.shade800, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '${_repuestosSinStock.length} repuesto(s) no tienen stock suficiente. Puedes enviar la planificación igual: se notificará al administrador para que lo revise antes de aprobarla.',
+              style: TextStyle(color: Colors.orange.shade800, fontSize: 12.5, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
@@ -761,7 +842,8 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
         itemBuilder: (context, idx) {
           final item = r.resultados[idx];
           final stock = item['stock_actual'];
-          final stockBajo = item['stock_minimo'] != null && stock != null && stock <= item['stock_minimo'];
+          final sinStock = stock != null && stock <= 0;
+          final stockBajo = !sinStock && item['stock_minimo'] != null && stock != null && stock <= item['stock_minimo'];
           return ListTile(
             dense: true,
             onTap: () => _seleccionarRepuesto(i, item),
@@ -775,11 +857,13 @@ class _PlanificacionScreenState extends State<PlanificacionScreen> {
             ),
             trailing: stock != null
                 ? Text(
-                    '$stock ${item['unidad_medida'] ?? ''}',
+                    sinStock ? 'Sin stock' : '$stock ${item['unidad_medida'] ?? ''}',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: stockBajo ? Colors.red.shade600 : Colors.green.shade700,
+                      color: sinStock
+                          ? Colors.red.shade700
+                          : (stockBajo ? Colors.orange.shade700 : Colors.green.shade700),
                     ),
                   )
                 : null,

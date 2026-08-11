@@ -1,0 +1,5 @@
+[33mfcf3466[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Corrige import de UsuariosPage tras el rename
+[33ma6c6fca[m Corrige mayusculas en UsuariosPage.jsx para build en Linux
+[33m68718f7[m paso intermedio: renombrar temporalmente
+[33m9995cc0[m Corrige mayusculas en el nombre de UsuariosPage.jsx para build en Linux
+[33m7d2e448[m Integración de detalles en programacion, login sin registro

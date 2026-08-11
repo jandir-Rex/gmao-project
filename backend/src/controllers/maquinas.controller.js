@@ -1,3 +1,4 @@
+const { crearChecklistEstandarParaMaquina } = require('../utils/checklistEstandar');
 const pool = require('../config/db');
 
 async function listarMaquinas(req, res) {
@@ -70,37 +71,48 @@ async function fichaTecnica(req, res) {
 // a mano en vez de ser autoincremental.
 // ============================================================
 async function crearMaquina(req, res) {
+  const connection = await pool.getConnection();
   try {
     const {
-      id_maquina, codigo_anterior, id_ambiente, id_tipo_maquina, nombre, marca,
-      modelo, nro_serie, estado, criticidad, en_pmp, foto_url,
+      id_maquina,
+      nombre,
+      id_ambiente,
+      id_tipo_maquina,
+      marca,
+      modelo,
+      en_pmp,
     } = req.body;
 
-    if (!id_maquina || !id_ambiente || !nombre) {
-      return res.status(400).json({ error: 'id_maquina, id_ambiente y nombre son obligatorios' });
+    if (!id_maquina || !nombre || !id_ambiente) {
+      connection.release();
+      return res.status(400).json({ error: 'id_maquina, nombre e id_ambiente son obligatorios' });
     }
 
-    const [existente] = await pool.query('SELECT id_maquina FROM maquinas WHERE id_maquina = ?', [id_maquina]);
-    if (existente.length > 0) {
-      return res.status(409).json({ error: `Ya existe una maquina con el codigo '${id_maquina}'` });
-    }
+    await connection.beginTransaction();
 
-    await pool.query(
-      `INSERT INTO maquinas
-        (id_maquina, codigo_anterior, id_ambiente, id_tipo_maquina, nombre, marca, modelo,
-         nro_serie, estado, criticidad, en_pmp, foto_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        id_maquina, codigo_anterior || null, id_ambiente, id_tipo_maquina || null, nombre, marca || null,
-        modelo || null, nro_serie || null, estado || 'Operativo', criticidad || null,
-        en_pmp ? 1 : 0, foto_url || null,
-      ]
+    await connection.query(
+      `INSERT INTO maquinas (id_maquina, nombre, id_ambiente, id_tipo_maquina, marca, modelo, estado, en_pmp)
+       VALUES (?, ?, ?, ?, ?, ?, 'Operativo', ?)`,
+      [id_maquina, nombre, id_ambiente, id_tipo_maquina || null, marca || null, modelo || null, en_pmp ? 1 : 0]
     );
 
-    res.status(201).json({ id_maquina, mensaje: 'Maquina creada correctamente' });
+    // Cada maquina nueva nace ya con su checklist estandar de 26 items,
+    // sin depender de que alguien corra un script aparte despues.
+    const { totalItems } = await crearChecklistEstandarParaMaquina(connection, id_maquina);
+
+    await connection.commit();
+    res.status(201).json({
+      mensaje: `Máquina creada correctamente, con ${totalItems} ítems de checklist estándar asignados`,
+    });
   } catch (error) {
+    await connection.rollback();
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ error: 'Ya existe una máquina con ese código' });
+    }
     console.error(error);
-    res.status(500).json({ error: 'Error al crear la maquina', detalle: error.message });
+    res.status(500).json({ error: 'Error al crear la máquina', detalle: error.message });
+  } finally {
+    connection.release();
   }
 }
 
