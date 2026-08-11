@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'http://localhost:4000/api',
+  baseURL: 'https://gmao-project-pjkp.onrender.com/api',
 });
 
 // Adjunta el token guardado a cada petición (si existe)

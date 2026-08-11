@@ -11,6 +11,8 @@ const ICONO_POR_TIPO = {
   chequeo_pendiente: '⏰',
   ot_completada: '✅',
   herramienta_agotada: '🔧',
+  planificacion_stock_insuficiente: '⚠️',
+  discrepancia_stock: '🔍',
 };
 
 const INTERVALO_POLLING_MS = 15000;
