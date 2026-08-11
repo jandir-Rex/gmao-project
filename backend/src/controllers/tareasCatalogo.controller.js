@@ -249,6 +249,23 @@ async function seedTareasCatalogo(req, res) {
   });
 }
 
+// ============================================================
+// POST /api/tareas-catalogo/fix-enum
+// Agrega 'Reparación' al ENUM de tipo_trabajo si todavia no esta.
+// Endpoint temporal de mantenimiento, no forma parte del flujo normal.
+// ============================================================
+async function fixEnumTipoTrabajo(req, res) {
+  try {
+    await pool.query(
+      "ALTER TABLE tareas_catalogo MODIFY COLUMN tipo_trabajo ENUM('Limpieza','Inspección','Ajuste','Lubricación','Reparación') NOT NULL"
+    );
+    res.json({ mensaje: 'Columna tipo_trabajo actualizada correctamente.' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al actualizar la columna', detalle: error.message });
+  }
+}
+
 module.exports = {
   listarTodas,
   obtenerActividades,
@@ -257,4 +274,5 @@ module.exports = {
   editarTarea,
   eliminarTarea,
   seedTareasCatalogo,
+  fixEnumTipoTrabajo,
 };
