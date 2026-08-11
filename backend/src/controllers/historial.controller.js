@@ -30,7 +30,14 @@ async function historialMaquina(req, res) {
             JOIN planificacion_repuestos pr ON pr.id_planificacion = pl.id_planificacion
             WHERE pl.nro_ot = ot.nro_ot),
            0
-         ) AS costo_repuestos_estimado
+         ) AS costo_repuestos_plan,
+         COALESCE(
+           (SELECT SUM(pp.costo)
+            FROM planificaciones pl
+            JOIN planificacion_personal pp ON pp.id_planificacion = pl.id_planificacion
+            WHERE pl.nro_ot = ot.nro_ot),
+           0
+         ) AS costo_personal_plan
        FROM ot
        WHERE ot.id_maquina = ? AND ot.estado = 'Completada'
        ORDER BY ot.fecha_termino ASC`,
@@ -40,9 +47,12 @@ async function historialMaquina(req, res) {
     let acumulado = 0;
     const historial = ots.map((o) => {
       const horas = Number(o.horas_normales || 0) + Number(o.horas_extra || 0);
-      const costoRepuestos = Number(o.costo_repuestos_estimado || 0);
-      const costoManoObra = Number(o.costos_terceros || 0);
-      const costoTotal = costoRepuestos + costoManoObra;
+      const costoRepuestos = Number(o.costo_repuestos_plan || 0);
+      const costoPersonalPlan = Number(o.costo_personal_plan || 0);
+      const costoTerceros = Number(o.costos_terceros || 0);
+      // Costo total = repuestos + personal definidos en la planificacion de origen,
+      // mas cualquier costo de terceros registrado al completar la OT.
+      const costoTotal = costoRepuestos + costoPersonalPlan + costoTerceros;
       acumulado += costoTotal;
       return {
         nro_ot: o.nro_ot,
@@ -50,7 +60,7 @@ async function historialMaquina(req, res) {
         fecha_termino: o.fecha_termino,
         horas,
         costo_repuestos: costoRepuestos,
-        costo_mano_obra: costoManoObra,
+        costo_mano_obra: costoPersonalPlan + costoTerceros,
         costo_total: costoTotal,
         costo_acumulado: acumulado,
         repuestos_usados: o.repuestos_usados,
